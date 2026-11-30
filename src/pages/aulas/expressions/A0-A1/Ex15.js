@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "My treat",
           meaning: "I will pay for this.",
           meaningPt: "Eu pago essa.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex15.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/my-treat.mp3"),
           image: require("../../../../../assets/EX/A0-A1/my-treat.webp"),
           meaningCheck: {
             options: [

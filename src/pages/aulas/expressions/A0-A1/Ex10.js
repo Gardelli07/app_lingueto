@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Under the weather",
           meaning: "A little sick or not feeling well.",
           meaningPt: "Meio doente ou não se sentindo bem.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex10.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/under-the-weather.mp3"),
           image: require("../../../../../assets/EX/A0-A1/under-the-weather.webp"),
           meaningCheck: {
             options: [

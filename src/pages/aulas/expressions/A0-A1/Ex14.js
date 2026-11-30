@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Grab a bite",
           meaning: "Eat something quickly.",
           meaningPt: "Comer alguma coisa rapidinho.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex14.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/grab-a-bite.mp3"),
           image: require("../../../../../assets/EX/A0-A1/grab-a-bite.webp"),
           meaningCheck: {
             options: [

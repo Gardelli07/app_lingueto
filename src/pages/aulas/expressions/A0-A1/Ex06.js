@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "See you around",
           meaning: "An informal goodbye when you don't know when you'll meet again.",
           meaningPt: "Uma despedida informal quando você não sabe quando vai ver a pessoa de novo.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex06.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/see-you-around.mp3"),
           image: require("../../../../../assets/EX/A0-A1/see-you-around.webp"),
           meaningCheck: {
             options: [

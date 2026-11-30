@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Feel down",
           meaning: "Feel sad.",
           meaningPt: "Se sentir triste.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex13.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/feel-down.mp3"),
           image: require("../../../../../assets/EX/A0-A1/feel-down.webp"),
           meaningCheck: {
             options: [

@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Catch up",
           meaning: "Talk with someone about what has happened since you last met.",
           meaningPt: "Conversar com alguém sobre o que aconteceu desde a última vez que vocês se viram.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex07.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/catch-up.mp3"),
           image: require("../../../../../assets/EX/A0-A1/catch-up.webp"),
           meaningCheck: {
             options: [

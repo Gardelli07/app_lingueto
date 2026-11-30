@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Over the moon",
           meaning: "Very, very happy.",
           meaningPt: "Muito, muito feliz.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex08.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/over-the-moon.mp3"),
           image: require("../../../../../assets/EX/A0-A1/over-the-moon.webp"),
           meaningCheck: {
             options: [

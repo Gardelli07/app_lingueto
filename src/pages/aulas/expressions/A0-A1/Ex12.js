@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "In a good mood",
           meaning: "Happy and friendly.",
           meaningPt: "Feliz e simpático.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex12.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/in-a-good-mood.mp3"),
           image: require("../../../../../assets/EX/A0-A1/in-a-good-mood.webp"),
           meaningCheck: {
             options: [

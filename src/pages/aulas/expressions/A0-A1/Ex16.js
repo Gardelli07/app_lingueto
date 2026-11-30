@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Split the bill",
           meaning: "Share the cost of a meal.",
           meaningPt: "Dividir o valor de uma refeição.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex16.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/split-the-bill.mp3"),
           image: require("../../../../../assets/EX/A0-A1/split-the-bill.webp"),
           meaningCheck: {
             options: [

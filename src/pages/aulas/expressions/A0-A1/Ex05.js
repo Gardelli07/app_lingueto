@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Take care",
           meaning: "A friendly way to say goodbye and wish someone well.",
           meaningPt: "Um jeito carinhoso de se despedir e desejar o bem da pessoa.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex05.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/take-care.mp3"),
           image: require("../../../../../assets/EX/A0-A1/take-care.webp"),
           meaningCheck: {
             options: [

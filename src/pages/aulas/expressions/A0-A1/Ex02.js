@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Nice to meet you",
           meaning: "A polite thing to say when you meet someone for the first time.",
           meaningPt: "Um jeito educado de falar quando você conhece alguém pela primeira vez.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex02.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/nice-to-meet-you.mp3"),
           image: require("../../../../../assets/EX/A0-A1/nice-to-meet-you.webp"),
           meaningCheck: {
             options: [

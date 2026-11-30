@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "Fed up",
           meaning: "Bored and annoyed with something that has gone on for too long.",
           meaningPt: "Cansado e irritado com algo que já dura tempo demais.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex09.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/fed-up.mp3"),
           image: require("../../../../../assets/EX/A0-A1/fed-up.webp"),
           meaningCheck: {
             options: [

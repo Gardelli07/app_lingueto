@@ -10,7 +10,7 @@ const LESSON_SLIDES = [
           phrase: "Break the ice",
           meaning: "Make people feel relaxed when things are awkward.",
           meaningPt: "Deixar as pessoas à vontade quando o clima está estranho.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex01.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/break-the-ice.mp3"),
           image: require("../../../../../assets/EX/A0-A1/break-the-ice.jpg"),
           meaningCheck: {
             options: [
@@ -37,7 +37,7 @@ const LESSON_SLIDES = [
           phrase: "Call it a day",
           meaning: "Stop working on something for today.",
           meaningPt: "Parar de trabalhar em algo por hoje.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex01B.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/call-it-a-day.mp3"),
           image: require("../../../../../assets/EX/A0-A1/call-it-a-day.webp"),
           meaningCheck: {
             options: [

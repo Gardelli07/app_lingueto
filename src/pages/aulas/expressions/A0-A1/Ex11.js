@@ -11,7 +11,7 @@ const LESSON_SLIDES = [
           phrase: "On edge",
           meaning: "Nervous and worried.",
           meaningPt: "Nervoso e preocupado.",
-          audio: require("../../../../../mp3/EX/A0-A1/Ex11.mp3"),
+          audio: require("../../../../../mp3/EX/A0-A1/on-edge.mp3"),
           image: require("../../../../../assets/EX/A0-A1/on-edge.webp"),
           meaningCheck: {
             options: [
