@@ -67,6 +67,8 @@ const COURSE_TILES = [
     key: "listening",
     label: "Listening",
     routeName: "Listening",
+    // Abre a pagina com todos os niveis, rolada ate o nivel selecionado.
+    scrollToLevel: true,
     // Ainda sem arte propria como os outros: usa o icone no lugar da imagem.
     icon: "headphones",
     color: { light: "#9B7BE0", dark: "#AC90EA" },
