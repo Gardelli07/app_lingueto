@@ -5,6 +5,14 @@ import {
   floridaLessons,
   lessonScreens as floridaLessonScreens,
 } from "../florida";
+import {
+  newYorkLessons,
+  lessonScreens as newYorkLessonScreens,
+} from "../newyork";
+import {
+  londonLessons,
+  lessonScreens as londonLessonScreens,
+} from "../london";
 
 // Curso Viagem novo (tile da Home), no visual do Grammar Lab. Nao confundir
 // com o "Ingles para viagem" antigo (pasta ../../viagem, rota TravelEnglish),
@@ -27,6 +35,28 @@ export const travelModuleDefs = [
     accent: "#6d7cff",
     icon: "check",
   },
+  {
+    // Sem routeName: abre a lista de aulas aqui mesmo (nao tem temas).
+    id: 1,
+    name: "New York",
+    subtitle: "Metrô, comida, pontos turísticos e Broadway",
+    glyph: "NY",
+    level: "A1",
+    locked: false,
+    accent: "#6d7cff",
+    icon: "check",
+  },
+  {
+    // Sem routeName: abre a lista de aulas aqui mesmo (nao tem temas).
+    id: 2,
+    name: "London",
+    subtitle: "Heathrow, Tube, pubs e comida britânica",
+    glyph: "LDN",
+    level: "A1",
+    locked: false,
+    accent: "#6d7cff",
+    icon: "check",
+  },
 ];
 
 export const travelLevels = [{ code: "A1", name: "Básico" }];
@@ -36,10 +66,16 @@ export const travelLevels = [{ code: "A1", name: "Básico" }];
 export const travelUpcomingTopics = [];
 
 // Todas as aulas dos modulos (o `module` de cada uma e o id em travelModuleDefs).
-export const travelLessons = [...floridaLessons];
+export const travelLessons = [
+  ...floridaLessons,
+  ...newYorkLessons,
+  ...londonLessons,
+];
 
 export const lessonScreens = {
   ...floridaLessonScreens,
+  ...newYorkLessonScreens,
+  ...londonLessonScreens,
 };
 
 export default function TravelScreen(props) {

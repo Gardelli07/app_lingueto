@@ -31,6 +31,50 @@ export const FLA1 = {
   Fl06P3: require("../../assets/FL/A0-A1/Fl06P3.jpg"),
 };
 
+// New York (modulo da Viagem): uma imagem por parte de cada aula (NycNNP1-3).
+export const NYCA1 = {
+  Nyc01P1: require("../../assets/NYC/A0-A1/Nyc01P1.webp"),
+  Nyc01P2: require("../../assets/NYC/A0-A1/Nyc01P2.webp"),
+  Nyc01P3: require("../../assets/NYC/A0-A1/Nyc01P3.webp"),
+  Nyc02P1: require("../../assets/NYC/A0-A1/Nyc02P1.webp"),
+  Nyc02P2: require("../../assets/NYC/A0-A1/Nyc02P2.webp"),
+  Nyc02P3: require("../../assets/NYC/A0-A1/Nyc02P3.webp"),
+  Nyc03P1: require("../../assets/NYC/A0-A1/Nyc03P1.webp"),
+  Nyc03P2: require("../../assets/NYC/A0-A1/Nyc03P2.webp"),
+  Nyc03P3: require("../../assets/NYC/A0-A1/Nyc03P3.webp"),
+  Nyc04P1: require("../../assets/NYC/A0-A1/Nyc04P1.webp"),
+  Nyc04P2: require("../../assets/NYC/A0-A1/Nyc04P2.webp"),
+  Nyc04P3: require("../../assets/NYC/A0-A1/Nyc04P3.webp"),
+  Nyc05P1: require("../../assets/NYC/A0-A1/Nyc05P1.webp"),
+  Nyc05P2: require("../../assets/NYC/A0-A1/Nyc05P2.webp"),
+  Nyc05P3: require("../../assets/NYC/A0-A1/Nyc05P3.webp"),
+  Nyc06P1: require("../../assets/NYC/A0-A1/Nyc06P1.webp"),
+  Nyc06P2: require("../../assets/NYC/A0-A1/Nyc06P2.webp"),
+  Nyc06P3: require("../../assets/NYC/A0-A1/Nyc06P3.webp"),
+};
+
+// London (modulo da Viagem): uma imagem por parte de cada aula (LonNNP1-3).
+export const LONA1 = {
+  Lon01P1: require("../../assets/LON/A0-A1/Lon01P1.webp"),
+  Lon01P2: require("../../assets/LON/A0-A1/Lon01P2.webp"),
+  Lon01P3: require("../../assets/LON/A0-A1/Lon01P3.webp"),
+  Lon02P1: require("../../assets/LON/A0-A1/Lon02P1.webp"),
+  Lon02P2: require("../../assets/LON/A0-A1/Lon02P2.webp"),
+  Lon02P3: require("../../assets/LON/A0-A1/Lon02P3.webp"),
+  Lon03P1: require("../../assets/LON/A0-A1/Lon03P1.webp"),
+  Lon03P2: require("../../assets/LON/A0-A1/Lon03P2.webp"),
+  Lon03P3: require("../../assets/LON/A0-A1/Lon03P3.webp"),
+  Lon04P1: require("../../assets/LON/A0-A1/Lon04P1.webp"),
+  Lon04P2: require("../../assets/LON/A0-A1/Lon04P2.webp"),
+  Lon04P3: require("../../assets/LON/A0-A1/Lon04P3.webp"),
+  Lon05P1: require("../../assets/LON/A0-A1/Lon05P1.webp"),
+  Lon05P2: require("../../assets/LON/A0-A1/Lon05P2.webp"),
+  Lon05P3: require("../../assets/LON/A0-A1/Lon05P3.webp"),
+  Lon06P1: require("../../assets/LON/A0-A1/Lon06P1.webp"),
+  Lon06P2: require("../../assets/LON/A0-A1/Lon06P2.webp"),
+  Lon06P3: require("../../assets/LON/A0-A1/Lon06P3.webp"),
+};
+
 // Story Mode (curso SM): uma imagem por historia, separada por nivel.
 export const SMA1 = {
   Hi01: require("../../assets/SM/A0-A1/Hi01.png"),
