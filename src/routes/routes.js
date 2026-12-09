@@ -23,12 +23,6 @@ import Amigos from "../pages/Amigos";
 import Notificacoes from "../pages/Notificacoes";
 import Desafios from "../pages/Desafios";
 import ProfessorLingueto from "../pages/ProfessorLingueto";
-import InglesCompletoHome, { lessonScreens as inglesCompletoA0A1LessonScreens } from "../pages/aulas/completo/A0-A1";
-import InglesCompletoA2Home, { lessonScreens as inglesCompletoA2LessonScreens } from "../pages/aulas/completo/A2";
-import InglesCompletoB1Home, { lessonScreens as inglesCompletoB1LessonScreens } from "../pages/aulas/completo/B1";
-import BussinesHome, { lessonScreens as bussinesA1LessonScreens } from "../pages/aulas/bussines/A1";
-import BussinesB1Home, { lessonScreens as bussinesB1LessonScreens } from "../pages/aulas/bussines/B1";
-import TravelHome, { lessonScreens as travelA1LessonScreens } from "../pages/aulas/viagem/A1";
 import ExpressionsHome, { lessonScreens as expressionsA0A1LessonScreens } from "../pages/aulas/expressions/A0-A1";
 import GrammarLabHome, { lessonScreens as grammarLabA0A1LessonScreens } from "../pages/aulas/grammarlab/A0-A1";
 import StoryModeHome, { StoryModeA2Home } from "../pages/aulas/storymode/StoryModeHome";
@@ -47,15 +41,6 @@ import AulasPlusHome, {
   lessonScreens as aulasPlusLessonScreens,
 } from "../pages/aulas/aulasplus";
 import AulasPlusSeriesDetail from "../pages/aulas/aulasplus/AulasPlusSeriesDetail";
-
-// Business
-
-// Completo
-
-// Santander
-import HomeSantander from "../pages/santander";
-import HomeCRM from "../pages/santander/crm/HomeCRM";
-import CRM1 from "../pages/santander/crm/CRM1";
 
 const Stack = createNativeStackNavigator();
 
@@ -102,7 +87,7 @@ export default function Routes() {
   React.useEffect(() => {
     const onBackPress = () => {
       const current = navigationRef.current?.getCurrentRoute?.();
-      if (current?.name === "Bussines" || current?.name === "MeusErros") {
+      if (current?.name === "MeusErros") {
         navigationRef.current.navigate("Tabs", { screen: "Home" });
         return true;
       }
@@ -164,73 +149,6 @@ export default function Routes() {
           })}
         />
 
-        {/* ===== BUSINESS ===== */}
-        <Stack.Screen
-          name="Bussines"
-          component={BussinesHome}
-          options={{
-            title: "Business English",
-            ...defaultHeader,
-            headerShown: false,
-          }}
-        />
-        {renderLessonScreens(bussinesA1LessonScreens)}
-        <Stack.Screen
-          name="BussinesB1"
-          component={BussinesB1Home}
-          options={{
-            title: "Business English B1",
-            ...defaultHeader,
-            headerShown: false,
-          }}
-        />
-        {renderLessonScreens(bussinesB1LessonScreens)}
-
-        {/* ===== TRAVEL ===== */}
-        <Stack.Screen
-          name="TravelEnglish"
-          component={TravelHome}
-          options={{
-            title: "Ingles para viagem",
-            ...defaultHeader,
-            headerShown: false,
-          }}
-        />
-        {renderLessonScreens(travelA1LessonScreens)}
-
-        {/* ===== COMPLETO ===== */}
-        <Stack.Screen
-          name="Inglescompleto"
-          component={InglesCompletoHome}
-          options={{
-            title: "Inglês Completo",
-            ...defaultHeader,
-            headerShown: false,
-          }}
-        />
-        <Stack.Screen
-          name="InglescompletoA2"
-          component={InglesCompletoA2Home}
-          options={{
-            title: "Inglês Completo A2",
-            ...defaultHeader,
-            headerShown: false,
-          }}
-        />
-        <Stack.Screen
-          name="InglescompletoB1"
-          component={InglesCompletoB1Home}
-          options={{
-            title: "Inglês Completo B1",
-            ...defaultHeader,
-            headerShown: false,
-          }}
-        />
-        {renderLessonScreens(inglesCompletoB1LessonScreens)}
-        {renderLessonScreens(inglesCompletoA2LessonScreens)}
-
-        {renderLessonScreens(inglesCompletoA0A1LessonScreens)}
-
         {/* ===== EXPRESSIONS ===== */}
         <Stack.Screen
           name="Expressions"
@@ -267,7 +185,7 @@ export default function Routes() {
         />
         {renderLessonScreens(pronunciationA0A1LessonScreens)}
 
-        {/* ===== BUSINESS (tile da Home; o "Bussines English" antigo fica acima) ===== */}
+        {/* ===== BUSINESS (tile da Home) ===== */}
         <Stack.Screen
           name="Business"
           component={BusinessHome}
@@ -307,7 +225,7 @@ export default function Routes() {
         />
         {renderLessonScreens(businessA2LessonScreens)}
 
-        {/* ===== VIAGEM (tile da Home; o "Ingles para viagem" antigo e o TravelEnglish) ===== */}
+        {/* ===== VIAGEM (tile da Home) ===== */}
         <Stack.Screen
           name="Travel"
           component={TravelNewHome}
@@ -383,37 +301,6 @@ export default function Routes() {
           options={{ headerShown: false }}
         />
         {renderLessonScreens(aulasPlusLessonScreens)}
-
-        {/* ===== SANTANDER ===== */}
-        <Stack.Screen
-          name="HomeSantander"
-          component={HomeSantander}
-          options={{
-            title: "área Santander",
-            headerStyle: { backgroundColor: "#EC0000" },
-            headerTintColor: "#F3F4F6",
-          }}
-        />
-
-        <Stack.Screen
-          name="HomeCRM"
-          component={HomeCRM}
-          options={{
-            title: "CRM",
-            headerStyle: { backgroundColor: "#EC0000" },
-            headerTintColor: "#F3F4F6",
-          }}
-        />
-
-        <Stack.Screen
-          name="CRM1"
-          component={CRM1}
-          options={{
-            title: "CRM",
-            headerStyle: { backgroundColor: "#EC0000" },
-            headerTintColor: "#F3F4F6",
-          }}
-        />
 
         {/* ===== AUTENTICAÇÃO ===== */}
         <Stack.Screen

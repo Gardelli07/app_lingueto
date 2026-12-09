@@ -1,5 +1,4 @@
 import React, {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -27,18 +26,7 @@ import { fetchAulaAccessMap } from "../services/conteudos";
 import { fetchResumoProgresso } from "../services/progresso";
 import * as dailyGoals from "../util/dailyGoals";
 import { hasFullAccess } from "../util/plans";
-import {
-  COURSE_OPTIONS,
-  LEVEL_OPTIONS,
-  LEVEL_CONFIG,
-  COURSE_CONFIG,
-  BUSINESS_LEVEL_CONFIG,
-  TRAVEL_LEVEL_CONFIG,
-  COURSE_LEVEL_AVAILABILITY,
-  getCourseLevelConfig,
-  loadProgress,
-  findContinueLesson,
-} from "../util/courseCatalog";
+import { LEVEL_OPTIONS, findContinueLesson } from "../util/courseCatalog";
 import StudyTimeModal from "../components/StudyTimeModal";
 import {
   DEFAULT_REMINDER_HOUR,
@@ -47,52 +35,7 @@ import {
   hasPromptedStudyTime,
   markStudyTimePrompted,
 } from "../services/notifications";
-import { bussinesModuleDefs, bussinesSampleLessons } from "./aulas/bussines";
-import {
-  bussinesB1ModuleDefs,
-  bussinesB1SampleLessons,
-} from "./aulas/bussines/B1";
-import { inglesModuleDefs, inglesSampleLessons } from "./aulas/completo/A0-A1";
-import {
-  inglesModuleDefs as inglesA2ModuleDefs,
-  inglesSampleLessons as inglesA2SampleLessons,
-} from "./aulas/completo/A2";
-import {
-  inglesModuleDefs as inglesB1ModuleDefs,
-  inglesSampleLessons as inglesB1SampleLessons,
-} from "./aulas/completo/B1";
-import { travelModuleDefs, travelSampleLessons } from "./aulas/viagem/A1";
 import NotificationBell from "../components/NotificationBell";
-
-// Acentos de curso/nivel: sao fundos solidos com icone branco por cima, entao
-// no tema escuro usam a versao mais clara pra nao sumirem no card.
-const LEVEL_ACCENT = {
-  light: {
-    Starter: "#2E9E6B",
-    Elementary: "#3E6FB8",
-    Intermediate: "#7A5BC0",
-    Advanced: "#1E97A8",
-  },
-  dark: {
-    Starter: "#3DC486",
-    Elementary: "#6E82FF",
-    Intermediate: "#A17BEB",
-    Advanced: "#2FC0D4",
-  },
-};
-
-const COURSE_ACCENT = {
-  light: {
-    "Ingles Completo": "#2E9E6B",
-    "Bussines English": "#2F4A78",
-    "Ingles para viagem": "#1E97A8",
-  },
-  dark: {
-    "Ingles Completo": "#3DC486",
-    "Bussines English": "#5B6EF5",
-    "Ingles para viagem": "#2FC0D4",
-  },
-};
 
 const COURSE_TILES = [
   {
@@ -147,8 +90,7 @@ const COURSE_TILES = [
   {
     key: "travel",
     label: "Viagem",
-    // Curso novo no visual do Grammar Lab; o "Ingles para viagem" antigo
-    // (TravelEnglish) ainda nao deve aparecer por aqui.
+    // Curso novo no visual do Grammar Lab.
     routeName: "Travel",
     // Ainda sem arte propria: usa o icone no lugar da imagem.
     icon: "airplane",
@@ -280,67 +222,6 @@ function QuickAction({ action, label, onPress }) {
       </View>
       <Image source={action.icon} style={styles.qaIcon} resizeMode="contain" />
       <Text style={styles.qaLabel}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
-function CourseCard({
-  title,
-  sub,
-  tagLabel,
-  started,
-  percent,
-  color,
-  onPress,
-}) {
-  const CORES = useTheme();
-  const styles = useThemedStyles(makeStyles);
-
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={styles.course}
-      activeOpacity={0.9}
-    >
-      <View style={[styles.courseIcon, { backgroundColor: color }]}>
-        <MaterialCommunityIcons
-          name="book-open-variant"
-          size={20}
-          color={CORES.WHITE}
-        />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={styles.row}>
-          <Text style={styles.courseName} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={[styles.tag, started ? styles.tagOn : styles.tagOff]}>
-            <Text
-              style={[
-                styles.tagTxt,
-                { color: started ? CORES.HOME_GREEN : CORES.HOME_FAINT },
-              ]}
-            >
-              {started ? "Em curso" : "Novo"}
-            </Text>
-          </View>
-        </View>
-        <Text style={styles.courseSub} numberOfLines={1}>
-          {sub}
-        </Text>
-        <View style={styles.progressRow}>
-          <View style={styles.track}>
-            <View
-              style={[
-                styles.fill,
-                { width: `${started ? percent : 0}%`, backgroundColor: color },
-              ]}
-            />
-          </View>
-          <Text style={styles.meta}>{started ? `${percent}%` : tagLabel}</Text>
-        </View>
-      </View>
-      <MaterialCommunityIcons name="chevron-right" size={20} color={CORES.TEXT_FAINT} />
     </TouchableOpacity>
   );
 }
@@ -612,7 +493,7 @@ function ActivityRow({ item }) {
   );
 }
 
-export default function Inglescompleto({ navigation, route }) {
+export default function Home({ navigation }) {
   const { user } = useAuth();
   const CORES = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -623,22 +504,12 @@ export default function Inglescompleto({ navigation, route }) {
     ? { uri: resolverUrlFoto(user.foto_url) }
     : null;
 
-  const autoOpenLessonId = route?.params?.autoOpenLessonId;
-  const initialCourse = route?.params?.initialCourse ?? null;
-  const initialLevel = route?.params?.initialLevel ?? "Starter";
-  const openedRef = useRef(false);
   const scrollViewRef = useRef(null);
   const coursesSectionY = useRef(0);
 
-  const [progressMap, setProgressMap] = useState({});
-  const [openModuleId, setOpenModuleId] = useState(0);
-  const [selectedCourse, setSelectedCourse] = useState(initialCourse);
-  const [selectedLevel, setSelectedLevel] = useState(initialLevel ?? "Starter");
-  const [courseFilter, setCourseFilter] = useState("todos");
   const [levelFilter, setLevelFilter] = useState("todos");
   const [levelMenuOpen, setLevelMenuOpen] = useState(false);
   const [streak, setStreak] = useState(0);
-  const [courseStatsMap, setCourseStatsMap] = useState({});
   const [aulaAccessMap, setAulaAccessMap] = useState(null);
   const [studyTimeModalVisible, setStudyTimeModalVisible] = useState(false);
   // horario sugerido pelo onboarding ("Quando voce prefere estudar?")
@@ -704,93 +575,6 @@ export default function Inglescompleto({ navigation, route }) {
     };
   }, []);
 
-  const activeLevel = selectedLevel ?? "Starter";
-  const activeLevelConfig = LEVEL_CONFIG[activeLevel] ?? LEVEL_CONFIG.Starter;
-  const activeBusinessLevelConfig =
-    BUSINESS_LEVEL_CONFIG[activeLevel] ?? BUSINESS_LEVEL_CONFIG.Starter;
-  const activeTravelLevelConfig =
-    TRAVEL_LEVEL_CONFIG[activeLevel] ?? TRAVEL_LEVEL_CONFIG.Starter;
-  const isCourseList = !selectedCourse;
-
-  const allLessons = useMemo(
-    () => [
-      ...inglesSampleLessons,
-      ...inglesA2SampleLessons,
-      ...inglesB1SampleLessons,
-      ...bussinesSampleLessons,
-      ...bussinesB1SampleLessons,
-      ...travelSampleLessons,
-    ],
-    [],
-  );
-  const activeCourseId =
-    COURSE_CONFIG[selectedCourse]?.courseId ?? "ingles_completo";
-  const activeStorageKey =
-    activeCourseId === "bussines"
-      ? activeBusinessLevelConfig.storageKey
-      : activeCourseId === "travel"
-        ? activeTravelLevelConfig.storageKey
-        : activeLevelConfig.storageKey;
-  const activeModuleDefs = useMemo(() => {
-    if (activeCourseId === "bussines") {
-      return activeBusinessLevelConfig.moduleDefs;
-    }
-    if (activeCourseId === "travel") {
-      return activeTravelLevelConfig.moduleDefs;
-    }
-    return activeLevelConfig.moduleDefs;
-  }, [
-    activeCourseId,
-    activeBusinessLevelConfig,
-    activeTravelLevelConfig,
-    activeLevelConfig,
-  ]);
-  const activeLessons = useMemo(() => {
-    if (activeCourseId === "bussines") return activeBusinessLevelConfig.lessons;
-    if (activeCourseId === "travel") return activeTravelLevelConfig.lessons;
-    return activeLevelConfig.lessons;
-  }, [
-    activeCourseId,
-    activeBusinessLevelConfig,
-    activeTravelLevelConfig,
-    activeLevelConfig,
-  ]);
-
-  const loadAllCourseStats = useCallback(async () => {
-    const entries = {};
-    for (const level of LEVEL_OPTIONS) {
-      const courses = COURSE_OPTIONS.filter((courseName) =>
-        COURSE_LEVEL_AVAILABILITY[courseName]?.includes(level),
-      );
-      for (const courseName of courses) {
-        const config = getCourseLevelConfig(courseName, level);
-        if (!config.available) continue;
-        const progress = await loadProgress(config.storageKey);
-        const total = config.lessons.length;
-        const completed = config.lessons.filter((l) => progress[l.id]).length;
-        entries[`${courseName}__${level}`] = {
-          total,
-          completed,
-          percent: total > 0 ? Math.round((completed / total) * 100) : 0,
-        };
-      }
-    }
-    setCourseStatsMap(entries);
-  }, []);
-
-  useEffect(() => {
-    const sub = navigation.addListener("focus", async () => {
-      const p = await loadProgress(activeStorageKey);
-      setProgressMap(p);
-    });
-    return sub;
-  }, [navigation, activeStorageKey]);
-
-  useEffect(() => {
-    loadProgress(activeStorageKey).then((p) => setProgressMap(p));
-    setOpenModuleId(0);
-  }, [activeStorageKey]);
-
   useEffect(() => {
     async function loadExtras() {
       // Xp_total e a fonte unica (backend), pra bater com o que aparece no
@@ -804,67 +588,16 @@ export default function Inglescompleto({ navigation, route }) {
       const goals = await dailyGoals.getTodayGoals().catch(() => null);
       if (goals) setDailyGoalsState(goals);
       setContinueTarget(await findContinueLesson().catch(() => null));
-      await loadAllCourseStats();
     }
     loadExtras();
     const sub = navigation.addListener("focus", loadExtras);
     return sub;
-  }, [navigation, loadAllCourseStats]);
-
-  useEffect(() => {
-    if (route?.params?.initialCourse !== undefined) {
-      setSelectedCourse(route.params.initialCourse);
-    }
-    if (route?.params?.initialLevel !== undefined) {
-      setSelectedLevel(route.params.initialLevel ?? "Starter");
-    }
-  }, [route?.params?.initialCourse, route?.params?.initialLevel]);
-
-  useEffect(() => {
-    if (!autoOpenLessonId || openedRef.current) return;
-    if (aulaAccessMap === null) return;
-
-    const lesson =
-      activeLessons.find(
-        (item) => String(item.id) === String(autoOpenLessonId),
-      ) ||
-      allLessons.find((item) => String(item.id) === String(autoOpenLessonId));
-
-    if (!lesson?.screen) return;
-    if (!isLessonUnlocked(lesson.screen)) return;
-
-    openedRef.current = true;
-    navigation.setParams({ autoOpenLessonId: null });
-
-    requestAnimationFrame(() => {
-      const lessonList = activeLessons.some(
-        (item) =>
-          item.screen === lesson.screen &&
-          String(item.id) === String(lesson.id),
-      )
-        ? activeLessons
-        : allLessons;
-      navigation.replace(lesson.screen, {
-        lesson,
-        lessons: lessonList,
-      });
-    });
-  }, [autoOpenLessonId, navigation, allLessons, activeLessons, aulaAccessMap]);
+  }, [navigation]);
 
   const totalXp = xpTotal + (dailyGoalsState.lifetimeBonusXp || 0);
   const levelProgress = useMemo(() => getLevelProgress(totalXp), [totalXp]);
 
-  const lessonsByModule = useMemo(() => {
-    return activeModuleDefs.reduce((acc, moduleItem) => {
-      acc[moduleItem.id] = activeLessons.filter(
-        (lesson) => lesson.module === moduleItem.id,
-      );
-      return acc;
-    }, {});
-  }, [activeModuleDefs, activeLessons]);
-
-  // "Continue de onde parou": so os cursos novos (os tiles). Os cursos antigos
-  // estao desativados, entao nao cai mais no curso selecionado.
+  // "Continue de onde parou": os cursos dos tiles (findContinueLesson).
   const continueLoading = continueTarget === undefined;
   const continueLesson = continueTarget ? continueTarget.lesson : null;
   const continuePercent = continueTarget ? continueTarget.percent : 0;
@@ -880,88 +613,20 @@ export default function Inglescompleto({ navigation, route }) {
         value: "🔥",
       });
     }
-    activeLessons
-      .filter((lesson) => progressMap[lesson.id])
-      .slice(-3)
-      .reverse()
-      .forEach((lesson) => {
-        items.push({
-          id: `done-${lesson.id}`,
-          type: "done",
-          title: `Concluiu "${lesson.title}"`,
-          meta: selectedCourse
-            ? `${selectedCourse} · ${activeLevel}`
-            : "Inglês Completo",
-          value: `+${XP_PER_LESSON} XP`,
-        });
-      });
     return items.slice(0, 4);
-  }, [streak, activeLessons, progressMap, selectedCourse, activeLevel]);
-
-  // agrupado por curso, cada curso listando todos os seus níveis disponíveis
-  const courseGroups = useMemo(() => {
-    return COURSE_OPTIONS.map((courseName) => {
-      const levels = (COURSE_LEVEL_AVAILABILITY[courseName] || []).map(
-        (level) => {
-          const config = getCourseLevelConfig(courseName, level);
-          const stats = courseStatsMap[`${courseName}__${level}`];
-          return {
-            level,
-            folder: config.folder,
-            total: stats?.total ?? config.lessons.length,
-            completed: stats?.completed ?? 0,
-            percent: stats?.percent ?? 0,
-          };
-        },
-      );
-      return {
-        courseName,
-        color: COURSE_ACCENT[CORES.mode][courseName] || CORES.HOME_PRIMARY,
-        levels,
-      };
-    }).filter((group) => group.levels.length > 0);
-  }, [courseStatsMap]);
-
-  const visibleCourseGroups =
-    courseFilter === "todos"
-      ? courseGroups
-      : courseGroups.filter((group) => group.courseName === courseFilter);
-
-  // filtrado por nível: lista plana só com os cursos disponíveis naquele nível
-  const levelCourses = useMemo(() => {
-    if (levelFilter === "todos") return [];
-    return COURSE_OPTIONS.filter((courseName) =>
-      COURSE_LEVEL_AVAILABILITY[courseName]?.includes(levelFilter),
-    ).map((courseName) => {
-      const config = getCourseLevelConfig(courseName, levelFilter);
-      const stats = courseStatsMap[`${courseName}__${levelFilter}`];
-      return {
-        courseName,
-        folder: config.folder,
-        total: stats?.total ?? config.lessons.length,
-        completed: stats?.completed ?? 0,
-        percent: stats?.percent ?? 0,
-      };
-    });
-  }, [levelFilter, courseStatsMap]);
+  }, [streak]);
 
   const isLevelFilterMode = levelFilter !== "todos";
   // Nivel que os tiles de curso seguem: o filtro "Por nivel" quando ligado,
-  // senao o nivel do curso selecionado.
-  const homeLevel = isLevelFilterMode ? levelFilter : activeLevel;
-
-  const selectCourseChip = (key) => {
-    setCourseFilter(key);
-    setLevelFilter("todos");
-  };
+  // senao o Starter.
+  const homeLevel = isLevelFilterMode ? levelFilter : "Starter";
 
   const selectLevelFilter = (level) => {
     setLevelFilter(level);
-    setCourseFilter("todos");
     setLevelMenuOpen(false);
   };
 
-  const goToLesson = (lesson, lessons = activeLessons) => {
+  const goToLesson = (lesson, lessons) => {
     if (!lesson?.screen) return;
     if (!isLessonUnlocked(lesson.screen)) {
       navigation.navigate("Paywall");
@@ -971,44 +636,6 @@ export default function Inglescompleto({ navigation, route }) {
       lesson,
       lessons,
     });
-  };
-
-  const toggleModule = (moduleItem) => {
-    if (moduleItem.locked) return;
-    setOpenModuleId((prev) => (prev === moduleItem.id ? null : moduleItem.id));
-  };
-
-  const openCourseFromViewAll = (courseName, level) => {
-    const targetLevel = level ?? activeLevel;
-
-    if (!COURSE_LEVEL_AVAILABILITY[courseName]?.includes(targetLevel)) {
-      Alert.alert(
-        "Curso em breve",
-        `${courseName} ainda não está disponível em ${targetLevel}.`,
-      );
-      return;
-    }
-
-    const levelConfig = getCourseLevelConfig(courseName, targetLevel);
-
-    if (!levelConfig.available) {
-      Alert.alert(
-        "Nível em breve",
-        `${targetLevel} (${levelConfig.folder}) ainda não tem aulas cadastradas.`,
-      );
-      return;
-    }
-
-    if (levelConfig.routeName) {
-      navigation.navigate(levelConfig.routeName, {
-        initialCourse: courseName,
-        initialLevel: targetLevel,
-      });
-      return;
-    }
-
-    setSelectedCourse(courseName);
-    setSelectedLevel(targetLevel);
   };
 
   return (
@@ -1172,340 +799,6 @@ export default function Inglescompleto({ navigation, route }) {
               ))}
             </View>
           </>
-        )}
-        */}
-
-        {/* TEMPORARIO: lista antiga de cursos fora da Home ate resolver a propriedade das aulas
-        <View
-          style={styles.sectionHead}
-          onLayout={(e) => {
-            coursesSectionY.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <Text style={[styles.h2, { fontSize: 21 }]}>Cursos</Text>
-          <View style={styles.levelFilterWrap}>
-            <TouchableOpacity
-              style={[
-                styles.levelFilterButton,
-                isLevelFilterMode && styles.levelFilterButtonOn,
-              ]}
-              onPress={() => setLevelMenuOpen((v) => !v)}
-              activeOpacity={0.85}
-            >
-              <Text
-                style={[
-                  styles.levelFilterTxt,
-                  isLevelFilterMode && styles.levelFilterTxtOn,
-                ]}
-              >
-                {isLevelFilterMode ? levelFilter : "Por nível"}
-              </Text>
-              <MaterialCommunityIcons
-                name={levelMenuOpen ? "chevron-up" : "chevron-down"}
-                size={16}
-                color={isLevelFilterMode ? CORES.WHITE : CORES.HOME_PRIMARY}
-              />
-            </TouchableOpacity>
-
-            {levelMenuOpen && (
-              <View style={styles.levelFilterDropdown}>
-                <TouchableOpacity
-                  style={styles.levelFilterItem}
-                  onPress={() => {
-                    setLevelFilter("todos");
-                    setLevelMenuOpen(false);
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text
-                    style={[
-                      styles.levelFilterItemTxt,
-                      !isLevelFilterMode && styles.levelFilterItemTxtActive,
-                    ]}
-                  >
-                    Todos os níveis
-                  </Text>
-                </TouchableOpacity>
-                {LEVEL_OPTIONS.map((level) => (
-                  <TouchableOpacity
-                    key={level}
-                    style={styles.levelFilterItem}
-                    onPress={() => selectLevelFilter(level)}
-                    activeOpacity={0.85}
-                  >
-                    <Text
-                      style={[
-                        styles.levelFilterItemTxt,
-                        levelFilter === level &&
-                          styles.levelFilterItemTxtActive,
-                      ]}
-                    >
-                      {level}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-          </View>
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
-          style={{ marginBottom: 16 }}
-        >
-          {[
-            { key: "todos", label: "Todos" },
-            ...COURSE_OPTIONS.map((c) => ({ key: c, label: c })),
-          ].map((chip) => {
-            const on = !isLevelFilterMode && chip.key === courseFilter;
-            return (
-              <TouchableOpacity
-                key={chip.key}
-                onPress={() => selectCourseChip(chip.key)}
-                activeOpacity={0.85}
-                style={[styles.chip, on ? styles.chipOn : styles.chipOff]}
-              >
-                <Text
-                  style={[
-                    styles.chipTxt,
-                    { color: on ? CORES.WHITE : CORES.HOME_CHIP_TXT },
-                  ]}
-                >
-                  {chip.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {isCourseList ? (
-          isLevelFilterMode ? (
-            levelCourses.length > 0 ? (
-              <View style={{ gap: 10 }}>
-                {levelCourses.map((course) => (
-                  <CourseCard
-                    key={course.courseName}
-                    title={course.courseName}
-                    sub={`${levelFilter} · ${course.folder}`}
-                    tagLabel={`${course.total} lições`}
-                    started={course.completed > 0}
-                    percent={course.percent}
-                    color={LEVEL_ACCENT[CORES.mode][levelFilter] || CORES.HOME_PRIMARY}
-                    // TEMPORARIO: acesso aos cursos desativado ate resolver a propriedade das aulas
-                    // onPress={() =>
-                    //   openCourseFromViewAll(course.courseName, levelFilter)
-                    // }
-                  />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.emptyCourses}>
-                <Text style={styles.emptyLessonText}>
-                  Nenhum curso disponível em {levelFilter}.
-                </Text>
-              </View>
-            )
-          ) : visibleCourseGroups.length > 0 ? (
-            <View style={{ gap: 20 }}>
-              {visibleCourseGroups.map((group) => (
-                <View key={group.courseName}>
-                  <View
-                    style={[styles.row, { marginBottom: 10, paddingLeft: 2 }]}
-                  >
-                    <Text style={styles.groupGoal}>{group.courseName}</Text>
-                    <View style={styles.groupBadge}>
-                      <Text style={styles.groupBadgeTxt}>
-                        {group.levels.length} {group.levels.length > 1 ? "níveis" : "nível"}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={{ gap: 10 }}>
-                    {group.levels.map((lvl) => (
-                      <CourseCard
-                        key={lvl.level}
-                        title={lvl.level}
-                        sub={`${group.courseName} · ${lvl.folder}`}
-                        tagLabel={`${lvl.total} lições`}
-                        started={lvl.completed > 0}
-                        percent={lvl.percent}
-                        color={group.color}
-                        // TEMPORARIO: acesso aos cursos desativado ate resolver a propriedade das aulas
-                        // onPress={() =>
-                        //   openCourseFromViewAll(group.courseName, lvl.level)
-                        // }
-                      />
-                    ))}
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.emptyCourses}>
-              <Text style={styles.emptyLessonText}>
-                Nenhum curso disponível.
-              </Text>
-            </View>
-          )
-        ) : (
-          <View>
-            <TouchableOpacity
-              style={styles.backRow}
-              onPress={() => setSelectedCourse(null)}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons
-                name="chevron-left"
-                size={18}
-                color={CORES.HOME_PRIMARY}
-              />
-              <Text style={styles.backRowTxt}>Voltar aos cursos</Text>
-            </TouchableOpacity>
-
-            {activeModuleDefs.map((moduleItem) => {
-              const moduleLessons = lessonsByModule[moduleItem.id] || [];
-              const moduleCompleted = moduleLessons.filter(
-                (l) => progressMap[l.id],
-              ).length;
-              const modulePercent =
-                moduleLessons.length > 0
-                  ? Math.round((moduleCompleted / moduleLessons.length) * 100)
-                  : 0;
-              const isOpen = openModuleId === moduleItem.id;
-
-              return (
-                <View key={moduleItem.id}>
-                  <TouchableOpacity
-                    style={[
-                      styles.moduleButton,
-                      isOpen && {
-                        borderColor: moduleItem.locked
-                          ? CORES.HOME_BORDER
-                          : CORES.HOME_PRIMARY,
-                      },
-                      moduleItem.locked && styles.lockedModule,
-                    ]}
-                    onPress={() => toggleModule(moduleItem)}
-                    activeOpacity={0.9}
-                  >
-                    <View
-                      style={[
-                        styles.moduleIconWrap,
-                        {
-                          backgroundColor: moduleItem.locked
-                            ? CORES.HOME_LOCKED_ICON
-                            : moduleItem.accent,
-                        },
-                      ]}
-                    >
-                      <MaterialCommunityIcons
-                        name={moduleItem.icon}
-                        size={16}
-                        color={CORES.WHITE}
-                      />
-                    </View>
-
-                    <View style={styles.moduleTextArea}>
-                      <Text
-                        style={[
-                          styles.moduleTitle,
-                          moduleItem.locked && styles.lockedText,
-                        ]}
-                      >
-                        {moduleItem.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.moduleSubtitle,
-                          moduleItem.locked && styles.lockedText,
-                        ]}
-                      >
-                        {moduleItem.subtitle}
-                      </Text>
-                    </View>
-
-                    <View style={styles.moduleRight}>
-                      <Text
-                        style={[
-                          styles.modulePercent,
-                          moduleItem.locked && styles.lockedText,
-                        ]}
-                      >
-                        {moduleItem.locked ? "0%" : `${modulePercent}%`}
-                      </Text>
-                      <MaterialCommunityIcons
-                        name={isOpen ? "chevron-up" : "chevron-down"}
-                        size={20}
-                        color={moduleItem.locked ? CORES.HOME_LOCKED : CORES.TEXT_FAINT}
-                      />
-                    </View>
-                  </TouchableOpacity>
-
-                  {isOpen && !moduleItem.locked && (
-                    <View style={styles.dropdown}>
-                      {moduleLessons.length === 0 && (
-                        <View style={styles.emptyLesson}>
-                          <Text style={styles.emptyLessonText}>
-                            Nenhuma aula disponível.
-                          </Text>
-                        </View>
-                      )}
-
-                      {moduleLessons.map((lesson) => {
-                        const done = !!progressMap[lesson.id];
-                        const isLocked = !isLessonUnlocked(lesson.screen);
-
-                        return (
-                          <TouchableOpacity
-                            key={lesson.id}
-                            style={styles.lessonButton}
-                            onPress={() => goToLesson(lesson)}
-                            activeOpacity={0.85}
-                          >
-                            <View style={styles.lessonLeft}>
-                              <MaterialCommunityIcons
-                                name={
-                                  done
-                                    ? "check-circle"
-                                    : isLocked
-                                      ? "lock-outline"
-                                      : "play-circle-outline"
-                                }
-                                size={18}
-                                color={
-                                  done
-                                    ? CORES.HOME_GREEN
-                                    : isLocked
-                                      ? CORES.HOME_LOCKED
-                                      : CORES.HOME_PRIMARY
-                                }
-                              />
-                              <Text
-                                style={[
-                                  styles.lessonText,
-                                  isLocked && styles.lockedText,
-                                ]}
-                              >
-                                {lesson.title}
-                              </Text>
-                            </View>
-                            {!isLocked && (
-                              <MaterialCommunityIcons
-                                name="chevron-right"
-                                size={18}
-                                color={CORES.TEXT_FAINT}
-                              />
-                            )}
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </View>
         )}
         */}
 

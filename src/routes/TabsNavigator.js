@@ -9,21 +9,14 @@ import { useTheme, useThemedStyles } from "../theme";
 import Home from "../pages/Home";
 import Comunidade from "../pages/Comunidade";
 import Profile from "../pages/Profile";
-import HomeSantander from "../pages/santander";
-
-import { useAuth } from "../context/AuthContext";
-import { Empresas } from "../util/images";
-import ButtonSantander from "./Empresas/ButtonSantander";
 
 const Tab = createBottomTabNavigator();
 
 export default function TabsNavigator() {
-  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const CORES = useTheme();
   const styles = useThemedStyles(makeStyles);
   const bottomInset = Math.max(insets.bottom, 8);
-  const isSantander = user?.empresa?.toLowerCase() === "santander";
 
   return (
     <Tab.Navigator
@@ -98,23 +91,6 @@ export default function TabsNavigator() {
       <Tab.Screen name="Home" component={Home} />
       <Tab.Screen name="Comunidade" component={Comunidade} />
       <Tab.Screen name="Perfil" component={Profile} />
-
-      {isSantander && (
-        <Tab.Screen
-          name="HomeSantander"
-          component={HomeSantander}
-          options={{
-            tabBarLabel: "",
-            tabBarButton: (props) => (
-              <ButtonSantander
-                {...props}
-                bottomInset={bottomInset}
-                source={Empresas.logoSantander}
-              />
-            ),
-          }}
-        />
-      )}
     </Tab.Navigator>
   );
 }

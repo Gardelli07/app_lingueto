@@ -4,36 +4,6 @@ import { fetchConteudoMaps } from "../services/conteudos";
 import { scopedKey } from "./userScope";
 import { clearLastLessonDone, loadLastLessonDone } from "./lastLesson";
 import {
-  BUSSINES_STORAGE_KEY,
-  bussinesModuleDefs,
-  bussinesSampleLessons,
-} from "../pages/aulas/bussines";
-import {
-  BUSSINES_B1_STORAGE_KEY,
-  bussinesB1ModuleDefs,
-  bussinesB1SampleLessons,
-} from "../pages/aulas/bussines/B1";
-import {
-  INGLES_COMPLETO_STORAGE_KEY,
-  inglesModuleDefs,
-  inglesSampleLessons,
-} from "../pages/aulas/completo/A0-A1";
-import {
-  INGLES_COMPLETO_STORAGE_KEY as INGLES_COMPLETO_A2_STORAGE_KEY,
-  inglesModuleDefs as inglesA2ModuleDefs,
-  inglesSampleLessons as inglesA2SampleLessons,
-} from "../pages/aulas/completo/A2";
-import {
-  INGLES_COMPLETO_STORAGE_KEY as INGLES_COMPLETO_B1_STORAGE_KEY,
-  inglesModuleDefs as inglesB1ModuleDefs,
-  inglesSampleLessons as inglesB1SampleLessons,
-} from "../pages/aulas/completo/B1";
-import {
-  TRAVEL_STORAGE_KEY,
-  travelModuleDefs,
-  travelSampleLessons,
-} from "../pages/aulas/viagem/A1";
-import {
   GRAMMAR_LAB_STORAGE_KEY,
   GRAMMAR_LAB_COURSE_NAME,
   grammarLabModuleDefs,
@@ -80,17 +50,12 @@ import {
   businessA2SampleLessons,
 } from "../pages/aulas/business/A2";
 import {
-  TRAVEL_STORAGE_KEY as TRAVEL_NEW_STORAGE_KEY,
+  TRAVEL_STORAGE_KEY,
   TRAVEL_NEW_COURSE_NAME,
   travelModuleDefs as travelNewModuleDefs,
   travelLessons as travelNewLessons,
 } from "../pages/aulas/travel/A0-A1";
 
-export const COURSE_OPTIONS = [
-  "Ingles Completo",
-  "Bussines English",
-  "Ingles para viagem",
-];
 export const LEVEL_OPTIONS = [
   "Starter",
   "Elementary",
@@ -98,96 +63,11 @@ export const LEVEL_OPTIONS = [
   "Advanced",
 ];
 
-export const LEVEL_CONFIG = {
-  Starter: {
-    folder: "A0-A1",
-    routeName: "Inglescompleto",
-    storageKey: INGLES_COMPLETO_STORAGE_KEY,
-    moduleDefs: inglesModuleDefs,
-    lessons: inglesSampleLessons,
-    available: true,
-  },
-  Elementary: {
-    folder: "A2",
-    routeName: "InglescompletoA2",
-    storageKey: INGLES_COMPLETO_A2_STORAGE_KEY,
-    moduleDefs: inglesA2ModuleDefs,
-    lessons: inglesA2SampleLessons,
-    available: true,
-  },
-  Intermediate: {
-    folder: "B1",
-    routeName: "InglescompletoB1",
-    storageKey: INGLES_COMPLETO_B1_STORAGE_KEY,
-    moduleDefs: inglesB1ModuleDefs,
-    lessons: inglesB1SampleLessons,
-    available: true,
-  },
-  Advanced: {
-    folder: "C1-C2",
-    routeName: null,
-    storageKey: "@progesso_ingles_completo_C1-C2",
-    moduleDefs: [],
-    lessons: [],
-    available: false,
-  },
-};
-
-export const COURSE_CONFIG = {
-  "Ingles Completo": {
-    courseId: "ingles_completo",
-    defaultLevel: "Starter",
-  },
-  "Bussines English": {
-    courseId: "bussines",
-    defaultLevel: "Starter",
-  },
-  "Ingles para viagem": {
-    courseId: "travel",
-    defaultLevel: "Starter",
-  },
-};
-
-export const BUSINESS_LEVEL_CONFIG = {
-  Starter: {
-    folder: "A1",
-    routeName: "Bussines",
-    storageKey: BUSSINES_STORAGE_KEY,
-    moduleDefs: bussinesModuleDefs,
-    lessons: bussinesSampleLessons,
-    available: true,
-  },
-  Intermediate: {
-    folder: "B1",
-    routeName: "BussinesB1",
-    storageKey: BUSSINES_B1_STORAGE_KEY,
-    moduleDefs: bussinesB1ModuleDefs,
-    lessons: bussinesB1SampleLessons,
-    available: true,
-  },
-};
-
-export const TRAVEL_LEVEL_CONFIG = {
-  Starter: {
-    folder: "A1",
-    routeName: "TravelEnglish",
-    storageKey: TRAVEL_STORAGE_KEY,
-    moduleDefs: travelModuleDefs,
-    lessons: travelSampleLessons,
-    available: true,
-  },
-};
-
-export const COURSE_LEVEL_AVAILABILITY = {
-  "Ingles Completo": ["Starter", "Elementary", "Intermediate"],
-  "Bussines English": ["Starter", "Intermediate"],
-  "Ingles para viagem": ["Starter"],
-};
-
-// Cursos que a Home mostra pelos proprios tiles (COURSE_TILES em Home.js) e
-// por isso ficam fora de COURSE_OPTIONS. Entram aqui para os erros, a
-// sincronizacao com o servidor, o reset e o "Continue de onde parou"
-// enxergarem as aulas deles.
+// Cursos que a Home mostra pelos proprios tiles (COURSE_TILES em Home.js).
+// Entram aqui para os erros, a sincronizacao com o servidor, o reset e o
+// "Continue de onde parou" enxergarem as aulas deles. Os cursos antigos
+// (Ingles Completo, Bussines English, Ingles para viagem) foram retirados do
+// app e estao guardados no branch backup/cursos-antigos.
 export const EXTRA_COURSES = [
   {
     courseName: EXPRESSIONS_COURSE_NAME,
@@ -276,8 +156,7 @@ export const EXTRA_COURSES = [
   },
   {
     // Business novo A2: ainda sem aulas; registrado para as aulas entrarem no
-    // "Continue de onde parou" assim que existirem. O "Bussines English"
-    // antigo (pasta ../pages/aulas/bussines) nao entra aqui de forma alguma.
+    // "Continue de onde parou" assim que existirem.
     courseName: BUSINESS_COURSE_NAME,
     level: "Elementary",
     config: {
@@ -290,13 +169,12 @@ export const EXTRA_COURSES = [
     },
   },
   {
-    // Viagem nova (tile da Home); o "Ingles para viagem" antigo e o TRAVEL_LEVEL_CONFIG.
     courseName: TRAVEL_NEW_COURSE_NAME,
     level: "Starter",
     config: {
       folder: "A0-A1",
       routeName: "Travel",
-      storageKey: TRAVEL_NEW_STORAGE_KEY,
+      storageKey: TRAVEL_STORAGE_KEY,
       moduleDefs: travelNewModuleDefs,
       lessons: travelNewLessons,
       available: true,
@@ -305,22 +183,9 @@ export const EXTRA_COURSES = [
 ];
 
 function allAvailableConfigs() {
-  return [
-    ...Object.values(LEVEL_CONFIG),
-    ...Object.values(BUSINESS_LEVEL_CONFIG),
-    ...Object.values(TRAVEL_LEVEL_CONFIG),
-    ...EXTRA_COURSES.map((course) => course.config),
-  ].filter((config) => config.available);
-}
-
-export function getCourseLevelConfig(courseName, level) {
-  if (courseName === "Bussines English") {
-    return BUSINESS_LEVEL_CONFIG[level] ?? BUSINESS_LEVEL_CONFIG.Starter;
-  }
-  if (courseName === "Ingles para viagem") {
-    return TRAVEL_LEVEL_CONFIG[level] ?? TRAVEL_LEVEL_CONFIG.Starter;
-  }
-  return LEVEL_CONFIG[level] ?? LEVEL_CONFIG.Starter;
+  return EXTRA_COURSES.map((course) => course.config).filter(
+    (config) => config.available,
+  );
 }
 
 export async function loadProgress(storageKey) {
@@ -409,15 +274,6 @@ export function findLessonByScreen(screen) {
       : null;
   };
 
-  for (const courseName of COURSE_OPTIONS) {
-    for (const level of LEVEL_OPTIONS) {
-      if (!COURSE_LEVEL_AVAILABILITY[courseName]?.includes(level)) continue;
-      const config = getCourseLevelConfig(courseName, level);
-      if (!config.available) continue;
-      const result = found(config, courseName, level);
-      if (result) return result;
-    }
-  }
   for (const course of EXTRA_COURSES) {
     if (!course.config.available) continue;
     const result = found(course.config, course.courseName, course.level);
@@ -426,14 +282,13 @@ export function findLessonByScreen(screen) {
   return null;
 }
 
-// "Continue de onde parou" da Home: so os cursos novos (EXTRA_COURSES), os
-// mesmos dos tiles; os antigos (COURSE_OPTIONS) estao desativados e nao podem
-// aparecer. Aula sem `screen` ainda nao existe ("Em breve") e e pulada.
+// "Continue de onde parou" da Home: os cursos dos tiles (EXTRA_COURSES).
+// Aula sem `screen` ainda nao existe ("Em breve") e e pulada.
 //
 // A proxima aula ainda nao concluida depois da ultima feita, no mesmo curso;
 // sem nenhuma, a propria ultima aula feita. Antes da primeira aula (ou se a
-// ultima for de um curso antigo), a primeira pendente dos cursos novos, na
-// ordem dos tiles. Null quando todas estao feitas.
+// ultima for de um curso que nao existe mais), a primeira pendente, na ordem
+// dos tiles. Null quando todas estao feitas.
 export async function findContinueLesson() {
   const courses = EXTRA_COURSES.filter((course) => course.config.available).map(
     (course) => ({
@@ -474,26 +329,4 @@ export async function findContinueLesson() {
     if (pending) return result(course, pending, progress);
   }
   return null;
-}
-
-export async function loadGlobalProgressStats() {
-  let completed = 0;
-  let total = 0;
-
-  for (const level of LEVEL_OPTIONS) {
-    const courses = COURSE_OPTIONS.filter((courseName) =>
-      COURSE_LEVEL_AVAILABILITY[courseName]?.includes(level),
-    );
-    for (const courseName of courses) {
-      const config = getCourseLevelConfig(courseName, level);
-      if (!config.available) continue;
-      const progress = await loadProgress(config.storageKey);
-      total += config.lessons.length;
-      completed += config.lessons.filter(
-        (lesson) => progress[lesson.id],
-      ).length;
-    }
-  }
-
-  return { completed, total };
 }

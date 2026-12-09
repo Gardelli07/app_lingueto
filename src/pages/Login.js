@@ -33,13 +33,6 @@ import { useTheme, useThemeMode, useThemedStyles } from "../theme";
 
 WebBrowser.maybeCompleteAuthSession();
 
-function getHomeRouteByEmpresa(empresa) {
-  if (!empresa) return "Home";
-  const formatted =
-    empresa.charAt(0).toUpperCase() + empresa.slice(1).toLowerCase();
-  return `Home${formatted}`;
-}
-
 export default function LoginScreen({ navigation }) {
   const CORES = useTheme();
   const { isDark } = useThemeMode();
@@ -109,15 +102,14 @@ export default function LoginScreen({ navigation }) {
     setCorpOpen((v) => !v);
   }
 
-  function goToNextScreen(userData, empresa) {
+  function goToNextScreen(userData) {
     if (userData?.teste_nivelamento_concluido) {
-      const homeRoute = getHomeRouteByEmpresa(empresa);
       navigation.reset({
         index: 0,
         routes: [
           {
             name: "Tabs",
-            state: { routes: [{ name: homeRoute }] },
+            state: { routes: [{ name: "Home" }] },
           },
         ],
       });
@@ -159,7 +151,7 @@ export default function LoginScreen({ navigation }) {
       });
       requestNotificationPermission().catch(() => {});
 
-      goToNextScreen(userData, empresa);
+      goToNextScreen(userData);
     } catch (error) {
       Alert.alert("Erro", error.message || "Erro ao realizar login social");
     } finally {
@@ -270,7 +262,7 @@ export default function LoginScreen({ navigation }) {
       });
       requestNotificationPermission().catch(() => {});
 
-      goToNextScreen(userData, empresa);
+      goToNextScreen(userData);
     } catch (error) {
       console.error(error);
       Alert.alert("Erro", error.message || "Erro ao realizar login");

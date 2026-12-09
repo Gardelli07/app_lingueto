@@ -179,13 +179,6 @@ export const LIGHT = {
   COURSE_BORDER: "#E8DDD0",
   COURSE_TEXT_MID: "#51596B",
 
-  // santander/* (area do parceiro — o vermelho da marca nao muda de tema)
-  SANT_BG: "#F7F4EE",
-  SANT_BORDER: "#EBE6DE",
-  SANT_INK: "#2D2A26",
-  SANT_FAINT: "#8B8178",
-  SANT_RED: "#EC0000",
-
   // Login.js
   LOGIN_BG: "#ececec",
   LOGIN_INK: "#26323d",
@@ -435,13 +428,6 @@ export const DARK = {
   COURSE_TEXT_SOFT: NIGHT.textMuted,
   COURSE_BORDER: NIGHT.border,
   COURSE_TEXT_MID: NIGHT.textMuted,
-
-  // santander/* (area do parceiro — o vermelho da marca nao muda de tema)
-  SANT_BG: "#14161F",
-  SANT_BORDER: NIGHT.border,
-  SANT_INK: NIGHT.text,
-  SANT_FAINT: NIGHT.textFaint,
-  SANT_RED: "#EC0000",
 
   // Login.js
   LOGIN_BG: NIGHT.bgDeep,

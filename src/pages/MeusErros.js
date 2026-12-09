@@ -18,14 +18,6 @@ import { parseChaveSlide } from "../util/erroReview";
 import { getExerciseTypeLabel } from "../util/exerciseTypeLabels";
 import { useTheme, useThemedStyles } from "../theme";
 
-// COURSE_OPTIONS (courseCatalog.js) guarda os cursos sem acento porque o nome
-// vira chave de storage. Aqui e so o rotulo que o aluno le.
-const COURSE_LABELS = {
-  "Ingles Completo": "Inglês Completo",
-  "Bussines English": "Business English",
-  "Ingles para viagem": "Inglês para Viagem",
-};
-
 // A partir de quantos dias o erro deixa de mostrar a data e vira "ha N dias".
 const STALE_AFTER_DAYS = 14;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
@@ -88,7 +80,7 @@ function buildErrorGroups(erros) {
       groups.set(groupKey, {
         key: groupKey,
         title: found.lesson.title,
-        courseName: COURSE_LABELS[found.courseName] || found.courseName,
+        courseName: found.courseName,
         level: found.level,
         lesson: found.lesson,
         lessons: found.lessons,
