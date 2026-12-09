@@ -6,10 +6,13 @@
 export const STORY_MODE_LEVELS = [
   { label: "A0-A1", routeName: "StoryMode", appLevel: "Starter" },
   { label: "A2", routeName: "StoryModeA2", appLevel: "Elementary" },
+  // B1 em diante: mesma rota StoryMode (a pagina mostra todos os niveis).
+  { label: "B1", routeName: "StoryMode", appLevel: "Intermediate" },
+  { label: "C1", routeName: "StoryMode", appLevel: "Advanced" },
 ];
 
 // Rota do Story Mode para o nivel do app: o nivel dele, ou o mais alto que o
-// Story Mode ja tem abaixo dele (um aluno B1 cai no A2). `levelOrder` e a
+// Story Mode ja tem abaixo dele (um aluno Advanced cai no C1). `levelOrder` e a
 // lista de niveis do app em ordem (LEVEL_OPTIONS).
 export function storyModeRouteForLevel(appLevel, levelOrder) {
   const rank = levelOrder.indexOf(appLevel);

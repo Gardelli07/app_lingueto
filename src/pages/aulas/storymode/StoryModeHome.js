@@ -11,6 +11,16 @@ import {
   storyModeA2ModuleDefs,
   storyModeA2SampleLessons,
 } from "./A2";
+import {
+  STORY_MODE_B1_STORAGE_KEY,
+  storyModeB1ModuleDefs,
+  storyModeB1SampleLessons,
+} from "./B1";
+import {
+  STORY_MODE_C1_STORAGE_KEY,
+  storyModeC1ModuleDefs,
+  storyModeC1SampleLessons,
+} from "./C1";
 
 // Story Mode no visual do Grammar Lab: os niveis numa pagina so, um embaixo
 // do outro. Cada nivel continua com a propria chave de progresso (e os ids
@@ -29,11 +39,25 @@ const STORY_MODE_SOURCES = [
     moduleDefs: storyModeA2ModuleDefs,
     lessons: storyModeA2SampleLessons,
   },
+  {
+    level: "B1",
+    storageKey: STORY_MODE_B1_STORAGE_KEY,
+    moduleDefs: storyModeB1ModuleDefs,
+    lessons: storyModeB1SampleLessons,
+  },
+  {
+    level: "C1",
+    storageKey: STORY_MODE_C1_STORAGE_KEY,
+    moduleDefs: storyModeC1ModuleDefs,
+    lessons: storyModeC1SampleLessons,
+  },
 ];
 
 const storyModeLevels = [
   { code: "A1", name: "Básico" },
   { code: "A2", name: "Elementar" },
+  { code: "B1", name: "Intermediário" },
+  { code: "C1", name: "Avançado" },
 ];
 
 const moduleDefs = STORY_MODE_SOURCES.flatMap((source) =>
@@ -68,7 +92,7 @@ function StoryModeScreen({ autoOpenStorageKey, ...props }) {
   );
 }
 
-// Rota StoryMode: as aulas do A0-A1 e do A2 voltam para ela (o
+// Rota StoryMode: as aulas de todos os niveis voltam para ela (o
 // autoOpenStorageKey nos params diz de qual nivel e a proxima aula).
 export default function StoryModeHome(props) {
   return <StoryModeScreen {...props} />;

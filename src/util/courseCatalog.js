@@ -27,6 +27,16 @@ import {
   storyModeA2SampleLessons,
 } from "../pages/aulas/storymode/A2";
 import {
+  STORY_MODE_B1_STORAGE_KEY,
+  storyModeB1ModuleDefs,
+  storyModeB1SampleLessons,
+} from "../pages/aulas/storymode/B1";
+import {
+  STORY_MODE_C1_STORAGE_KEY,
+  storyModeC1ModuleDefs,
+  storyModeC1SampleLessons,
+} from "../pages/aulas/storymode/C1";
+import {
   LISTENING_STORAGE_KEY,
   LISTENING_COURSE_NAME,
   listeningModuleDefs,
@@ -114,6 +124,30 @@ export const EXTRA_COURSES = [
       storageKey: STORY_MODE_A2_STORAGE_KEY,
       moduleDefs: storyModeA2ModuleDefs,
       lessons: storyModeA2SampleLessons,
+      available: true,
+    },
+  },
+  {
+    courseName: STORY_MODE_COURSE_NAME,
+    level: "Intermediate",
+    config: {
+      folder: "B1",
+      routeName: "StoryMode",
+      storageKey: STORY_MODE_B1_STORAGE_KEY,
+      moduleDefs: storyModeB1ModuleDefs,
+      lessons: storyModeB1SampleLessons,
+      available: true,
+    },
+  },
+  {
+    courseName: STORY_MODE_COURSE_NAME,
+    level: "Advanced",
+    config: {
+      folder: "C1",
+      routeName: "StoryMode",
+      storageKey: STORY_MODE_C1_STORAGE_KEY,
+      moduleDefs: storyModeC1ModuleDefs,
+      lessons: storyModeC1SampleLessons,
       available: true,
     },
   },

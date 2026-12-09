@@ -28,6 +28,8 @@ import GrammarLabHome, { lessonScreens as grammarLabA0A1LessonScreens } from "..
 import StoryModeHome, { StoryModeA2Home } from "../pages/aulas/storymode/StoryModeHome";
 import { lessonScreens as storyModeA0A1LessonScreens } from "../pages/aulas/storymode/A0-A1";
 import { lessonScreens as storyModeA2LessonScreens } from "../pages/aulas/storymode/A2";
+import { lessonScreens as storyModeB1LessonScreens } from "../pages/aulas/storymode/B1";
+import { lessonScreens as storyModeC1LessonScreens } from "../pages/aulas/storymode/C1";
 import ListeningHome, { lessonScreens as listeningA0A1LessonScreens } from "../pages/aulas/listening/A0-A1";
 import PronunciationHome, { lessonScreens as pronunciationA0A1LessonScreens } from "../pages/aulas/pronunciation/A0-A1";
 import BusinessHome, { lessonScreens as businessA0A1LessonScreens } from "../pages/aulas/business/A0-A1";
@@ -288,6 +290,8 @@ export default function Routes() {
           }}
         />
         {renderLessonScreens(storyModeA2LessonScreens)}
+        {renderLessonScreens(storyModeB1LessonScreens)}
+        {renderLessonScreens(storyModeC1LessonScreens)}
 
         {/* ===== AULAS PLUS ===== */}
         <Stack.Screen
