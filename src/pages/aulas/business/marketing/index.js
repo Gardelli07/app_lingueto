@@ -1,7 +1,5 @@
-import React from "react";
-import Svg, { Path, Rect } from "react-native-svg";
-import { PlayIcon } from "../../../../exc/grammarlab/icons";
 import { BUSINESS_STORAGE_KEY } from "../storage";
+import { BriefcaseIcon, StartIcon } from "../courseConfig";
 import Mkt01 from "../A0-A1/Mkt01";
 
 // Modulo Marketing do Business ("The Marketing Job"), com as mesmas telas de
@@ -115,19 +113,6 @@ export const MARKETING_TOPICS = TOPIC_DATA.map(({ lessonIds, ...topic }) => ({
   ...topic,
   lessons: lessonIds.map((id) => marketingLessons.find((lesson) => lesson.id === id)),
 }));
-
-function BriefcaseIcon({ color }) {
-  return (
-    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-      <Rect x={3} y={7} width={18} height={13} rx={2} />
-      <Path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
-    </Svg>
-  );
-}
-
-function StartIcon({ color }) {
-  return <PlayIcon size={12} color={color} />;
-}
 
 // Config das telas de modulo: mesmo layout do Florida, textos de Business.
 export const MARKETING_COURSE = {

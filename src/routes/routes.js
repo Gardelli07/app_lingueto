@@ -32,7 +32,10 @@ import { lessonScreens as storyModeB1LessonScreens } from "../pages/aulas/storym
 import { lessonScreens as storyModeC1LessonScreens } from "../pages/aulas/storymode/C1";
 import ListeningHome, { lessonScreens as listeningA0A1LessonScreens } from "../pages/aulas/listening/A0-A1";
 import PronunciationHome, { lessonScreens as pronunciationA0A1LessonScreens } from "../pages/aulas/pronunciation/A0-A1";
-import BusinessHome, { lessonScreens as businessA0A1LessonScreens } from "../pages/aulas/business/A0-A1";
+import BusinessHome, {
+  lessonScreens as businessA0A1LessonScreens,
+  businessCourseRoutes,
+} from "../pages/aulas/business/A0-A1";
 import TravelNewHome, { lessonScreens as travelNewA0A1LessonScreens } from "../pages/aulas/travel/A0-A1";
 import FloridaTopicsScreen from "../pages/aulas/travel/florida/FloridaTopicsScreen";
 import FloridaClassesScreen from "../pages/aulas/travel/florida/FloridaClassesScreen";
@@ -215,6 +218,15 @@ export default function Routes() {
             headerShown: false,
           }}
         />
+        {/* Cursos novos do Business (Get Hired, Tech Talk, Global Trade, At Your Service): modulos e aulas */}
+        {businessCourseRoutes.map(({ name, component, title }) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            component={component}
+            options={{ title, ...defaultHeader, headerShown: false }}
+          />
+        ))}
         {renderLessonScreens(businessA0A1LessonScreens)}
         <Stack.Screen
           name="BusinessA2"
