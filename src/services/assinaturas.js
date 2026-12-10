@@ -1,68 +1,78 @@
 import { Platform } from "react-native";
 import api from "./api";
-import { buscarAssinaturasAtivas, finalizarTransacao } from "./iap";
+import { CompraError, erroDaApi } from "./errosCompra";
+
+// Cliente das rotas de assinatura do backend (Etapa 2.2). Toda chamada aceita
+// `sessao` (de obterSessaoAtual): com ela, a chamada so sai, e a resposta so
+// e aceita, se a sessao ainda for a mesma (ver api.js).
 
 // Acesso do usuario logado, calculado pelo backend com a mesma regra que
-// protege GET /conteudos/:id (assinatura ativa, contrato corporativo ou
-// permissao manual). Resposta: { acesso_completo, assinatura }, onde
-// `assinatura` e o registro mais recente de QUALQUER status (pode vir
-// "expirada" com acesso_completo true, por outra via) — serve so pra exibir,
-// quem decide o acesso e `acesso_completo`.
-export function buscarMinhaAssinatura() {
-  return api.get("/assinaturas/minha");
+// protege GET /conteudos/:id. Resposta:
+//   { acesso_completo, origem_acesso, assinatura_loja, acesso_concedido,
+//     assinatura }
+// Quem decide o acesso e `acesso_completo`; o resto so serve pra exibir
+// (ver acessoPremium.js).
+export function buscarMinhaAssinatura({ sessao } = {}) {
+  return api.get("/assinaturas/minha", sessao ? { sessao } : undefined);
 }
 
-// No iOS quem valida a compra e o id_transacao: o backend consulta a App
-// Store Server API direto com ele. O token_compra (JWS da transacao, alguns
-// milhares de caracteres) so fica guardado pra auditoria, e o backend aceita
-// no maximo 10.000 — acima disso vai o proprio id da transacao.
-const TOKEN_COMPRA_MAX = 10000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function validarCompraApple(compra) {
-  const idTransacao = compra.transactionId || compra.id;
-  const jws = compra.purchaseToken;
-
-  return api.post("/assinaturas/validar-compra", {
-    plataforma: "ios",
-    id_transacao: idTransacao,
-    token_compra: jws && jws.length <= TOKEN_COMPRA_MAX ? jws : idTransacao,
-    id_produto: compra.productId,
-  });
+export function uuidValido(valor) {
+  return typeof valor === "string" && UUID.test(valor);
 }
 
-// No Android nao existe id_transacao: quem identifica a compra e o
-// purchaseToken, que o backend consulta na Google Play Developer API.
-export function validarCompraAndroid(compra) {
-  return api.post("/assinaturas/validar-compra", {
-    plataforma: "android",
-    token_compra: compra.purchaseToken,
-    id_produto: compra.productId,
-  });
+// Identificador opaco da conta para a compra: appAccountToken (iOS) e
+// obfuscatedAccountId (Android). Gerado pelo backend (UUID aleatorio, estavel
+// por conta); nunca derivado de e-mail, nome ou id. Devolve em minusculas.
+// Qualquer falha (404 de backend antigo, rede, UUID invalido) lanca
+// CompraError "identidade_indisponivel"/"conexao"/"sessao_encerrada": sem
+// identificador nao se abre a loja.
+export async function buscarIdentidadeCompra({ sessao } = {}) {
+  let resposta;
+  try {
+    resposta = await api.get("/assinaturas/identidade-compra", sessao ? { sessao } : undefined);
+  } catch (error) {
+    throw erroDaApi(error, "identidade");
+  }
+  const identificador = resposta?.identificador;
+  if (!uuidValido(identificador)) {
+    throw new CompraError(
+      "Não foi possível preparar a sua compra agora. Tente novamente mais tarde ou atualize o aplicativo.",
+      "identidade_indisponivel",
+    );
+  }
+  return identificador.toLowerCase();
 }
 
-function validarCompra(compra) {
-  return Platform.OS === "android"
-    ? validarCompraAndroid(compra)
-    : validarCompraApple(compra);
-}
-
-// Registra no backend uma compra da loja e devolve o acesso resultante:
-// { acessoCompleto, assinatura }. O 201 do validar-compra NAO significa
-// acesso — a loja pode devolver a compra como expirada/revogada — entao o
-// acesso vem do /assinaturas/minha logo em seguida. Se so essa segunda
-// chamada falhar, cai no status da propria assinatura validada, pra nao
-// tratar como erro uma compra que o backend ja aceitou.
-export async function registrarCompra(compra) {
-  const assinatura = await validarCompra(compra);
-  const resumo = await buscarMinhaAssinatura().catch(() => null);
-
-  if (resumo) {
+// Corpo do POST /assinaturas/validar-compra.
+// - Android: quem identifica a compra e o purchaseToken completo.
+// - iOS: o backend valida pela App Store Server API usando id_transacao. O
+//   token_compra e obrigatorio no contrato (8..10000), mas o backend nao usa
+//   o valor no iOS; vai o proprio transactionId em vez do JWS (milhares de
+//   caracteres de dado sensivel sem necessidade).
+export function corpoValidacao(compra) {
+  if (Platform.OS === "android") {
     return {
-      acessoCompleto: !!resumo.acesso_completo,
-      assinatura: resumo.assinatura ?? assinatura,
+      plataforma: "android",
+      token_compra: compra.purchaseToken,
+      id_produto: compra.productId,
     };
   }
-  return { acessoCompleto: assinatura?.status === "ativa", assinatura };
+  const idTransacao = String(compra.transactionId || compra.id || "");
+  return {
+    plataforma: "ios",
+    id_transacao: idTransacao,
+    token_compra: idTransacao,
+    id_produto: compra.productId,
+  };
+}
+
+// Registra a compra no backend. Resposta 201: o registro da assinatura +
+// `confirmacao_loja` ("confirmada" | "pendente" | "falhou" | "nao_aplicavel").
+// O 201 NAO significa acesso: o acesso vem do /assinaturas/minha.
+export function validarCompra(compra, { sessao } = {}) {
+  return api.post("/assinaturas/validar-compra", corpoValidacao(compra), sessao ? { sessao } : undefined);
 }
 
 // Teste local: com EXPO_PUBLIC_MODO_SANDBOX_COMPRAS=true o paywall nao abre a
@@ -73,20 +83,9 @@ export const MODO_SANDBOX_COMPRAS =
   process.env.EXPO_PUBLIC_MODO_SANDBOX_COMPRAS === "true";
 
 // Sem productId: o backend usa o produto "sandbox_base_<plataforma>".
-export function assinarSandbox() {
+// Devolve o resumo do /minha (o acesso continua vindo dele).
+export async function assinarSandbox({ sessao } = {}) {
   const token = `sandbox_app_${Date.now()}`;
-  return registrarCompra({ purchaseToken: token, transactionId: token });
-}
-
-// "Restaurar compras" (exigido pela Apple): reenvia pro backend a assinatura
-// ativa mais recente que a loja conhece para a conta do aparelho (Apple ID ou
-// conta do Google). Devolve null se nao houver nenhuma. Tambem serve de
-// "tentar de novo" pra uma compra que ficou sem validar por falha de rede.
-export async function restaurarCompras() {
-  const [maisRecente] = await buscarAssinaturasAtivas({ sincronizar: true });
-  if (!maisRecente) return null;
-
-  const resultado = await registrarCompra(maisRecente);
-  await finalizarTransacao(maisRecente).catch(() => {});
-  return resultado;
+  await validarCompra({ purchaseToken: token, transactionId: token }, { sessao });
+  return buscarMinhaAssinatura({ sessao });
 }

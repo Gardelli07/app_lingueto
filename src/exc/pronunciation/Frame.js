@@ -6,6 +6,7 @@ import { formatXp } from "../../util/xp";
 import { BoltIcon, BulbIcon, XIcon } from "../grammarlab/icons";
 import { ArrowRightIcon } from "./icons";
 import { colors, fonts, STAGES, TH_BLUE } from "./theme";
+import { plainText, splitHighlight } from "./highlight";
 
 /*
   Moldura das etapas do Pronunciation Lab (Exercise34 a Exercise38): cada
@@ -128,14 +129,14 @@ export const PronunciationFrame = forwardRef(function PronunciationFrame(
   );
 });
 
-// "TH" em azul, o resto em branco.
-export function ThText({ text, style }) {
-  const parts = String(text).split(/(\bth)/i);
+// Letras do som treinado em azul (ou `color`), o resto em branco. Regras do
+// destaque em highlight.js (padrao: o TH).
+export function HighlightText({ text, destaque, style, color = TH_BLUE }) {
   return (
-    <Text style={style}>
-      {parts.map((part, i) => (
-        <Text key={i} style={{ color: /^th$/i.test(part) ? TH_BLUE : colors.text }}>
-          {part}
+    <Text style={style} accessibilityLabel={plainText(text)}>
+      {splitHighlight(text, destaque).map((part, i) => (
+        <Text key={i} style={{ color: part.on ? color : colors.text }}>
+          {part.text}
         </Text>
       ))}
     </Text>

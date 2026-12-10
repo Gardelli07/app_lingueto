@@ -1,6 +1,16 @@
 import { Linking, Platform } from "react-native";
+import { CompraError, erroDaLoja } from "./errosCompra";
+
+export { CompraError };
+
+// Adaptador da loja (expo-iap): catalogo, pedido de compra, observadores,
+// consulta de compras e finalizacao. Quem decide o que fazer com cada compra
+// e o processador central em ./compras.js.
 
 const ANDROID = Platform.OS === "android";
+// Lido a cada chamada (e nao so na carga do modulo) para os testes poderem
+// simular as duas plataformas.
+const ehAndroid = () => Platform.OS === "android";
 
 // IDs cadastrados no App Store Connect (grupo "Lingueto Premium") e mapeados
 // para o plano "base" no backend (banco/PRODUTOS_LOJA_APPLE.sql, no
@@ -20,9 +30,9 @@ const BASE_PLAN_MENSAL = "mensal";
 const BASE_PLAN_ANUAL = "anual";
 const OFERTA_PRIMEIRO_ANO = "primeiro-ano";
 
-const PRODUTOS_DA_PLATAFORMA = ANDROID
-  ? [PRODUTO_ANDROID]
-  : PRODUTOS_ASSINATURA;
+export function produtosDaPlataforma() {
+  return ehAndroid() ? [PRODUTO_ANDROID] : PRODUTOS_ASSINATURA;
+}
 
 export const COMPRA_SUPORTADA = Platform.OS === "ios" || ANDROID;
 
@@ -52,37 +62,12 @@ export const LOJAS = {
 // Loja do aparelho atual: e onde uma compra nova acontece.
 export const LOJA = ANDROID ? LOJAS.android : LOJAS.ios;
 
-// Status em que a assinatura ainda e da loja: dela vem o acesso (ou viria,
-// no caso de "pagamento_pendente"), e e la que se cancela ou reativa.
-// "cancelada" continua dando acesso ate o fim do periodo ja pago.
-const STATUS_GERENCIAVEIS = ["ativa", "teste", "pagamento_pendente", "cancelada"];
-
-// Loja onde a pessoa realmente assinou ("ios" | "android"), a partir da
-// `assinatura` de /assinaturas/minha — que pode ser de outro aparelho.
-// null quando nao ha loja pra gerenciar: sem assinatura, contrato
-// corporativo ou assinatura de loja ja expirada/revogada (acesso por outra via).
-export function lojaDaAssinatura(assinatura) {
-  const plataforma = assinatura?.plataforma;
-  if (!LOJAS[plataforma]) return null;
-  return STATUS_GERENCIAVEIS.includes(assinatura.status) ? plataforma : null;
-}
-
 const URL_ASSINATURAS_GOOGLE_PLAY = `https://play.google.com/store/account/subscriptions?sku=${PRODUTO_ANDROID}&package=${PACOTE_ANDROID}`;
 
 // A Apple so deixa gerenciar assinatura num aparelho Apple: uma assinatura
 // da App Store nao abre a partir do Android.
 export function podeAbrirGerenciamento(plataforma) {
   return plataforma === "android" || Platform.OS === "ios";
-}
-
-export class CompraError extends Error {
-  // code: "indisponivel" | "cancelada" | "pendente" | "loja"
-  constructor(message, code, causa = null) {
-    super(message);
-    this.name = "CompraError";
-    this.code = code;
-    this.causa = causa;
-  }
 }
 
 // O expo-iap so e carregado sob demanda: o modulo nativo nao existe no Expo
@@ -106,29 +91,18 @@ function iap() {
   return iapModule;
 }
 
-function erroPendente(causa = null) {
-  return new CompraError(
-    "Sua compra está aguardando aprovação. Assim que for aprovada, o acesso é liberado automaticamente.",
-    "pendente",
-    causa,
-  );
+// So para os testes automatizados (test/): troca o expo-iap por um simulado.
+export function __definirModuloLojaParaTestes(modulo) {
+  iapModule = modulo;
+  conexao = null;
 }
 
-function paraCompraError(error) {
+export function paraCompraError(error) {
   if (error instanceof CompraError) return error;
-
-  const code = error?.code;
-  if (iapModule?.isUserCancelledError?.(error) || code === "user-cancelled") {
-    return new CompraError("Compra cancelada.", "cancelada", error);
+  if (iapModule?.isUserCancelledError?.(error)) {
+    return new CompraError("Compra cancelada.", "cancelada", { causa: error });
   }
-  if (code === "deferred-payment" || code === "pending") {
-    return erroPendente(error);
-  }
-  return new CompraError(
-    `Não foi possível concluir a operação ${LOJA.na}. Tente novamente.`,
-    "loja",
-    error,
-  );
+  return erroDaLoja(error, LOJA.na);
 }
 
 let conexao = null;
@@ -143,7 +117,7 @@ export function conectar() {
         throw new CompraError(
           `Não foi possível conectar ${LOJA.a}. Tente novamente mais tarde.`,
           "indisponivel",
-          error,
+          { causa: error },
         );
       });
   }
@@ -161,12 +135,12 @@ export async function buscarPlanos() {
   let produtos;
   try {
     produtos =
-      (await lib.fetchProducts({ skus: PRODUTOS_DA_PLATAFORMA, type: "subs" })) ??
+      (await lib.fetchProducts({ skus: produtosDaPlataforma(), type: "subs" })) ??
       [];
   } catch (error) {
     throw paraCompraError(error);
   }
-  return ANDROID ? planosAndroid(produtos) : planosIOS(produtos);
+  return ehAndroid() ? planosAndroid(produtos) : planosIOS(produtos);
 }
 
 function descontoPct(valor, cheio) {
@@ -293,204 +267,128 @@ function planosAndroid(produtos) {
   return { mensal, anual };
 }
 
-// Compra iniciada por comprar(), esperando o observador terminar de
-// processa-la: { sku, resolve, reject }.
-let compraEmAndamento = null;
-let observando = false;
+// ---------------------------------------------------------------------------
+// Compras
+// ---------------------------------------------------------------------------
 
-function encerrarCompraEmAndamento() {
-  const aguardando = compraEmAndamento;
-  compraEmAndamento = null;
-  return aguardando;
+// Identidade da conta que a loja devolve na compra: o obfuscatedAccountId
+// (Android) / appAccountToken (iOS) passado no pedido. null = compra sem
+// identificador (anterior a Etapa 3.1).
+export function identidadeDaCompra(compra) {
+  const valor = ehAndroid() ? compra?.obfuscatedAccountIdAndroid : compra?.appAccountToken;
+  return typeof valor === "string" && valor.length ? valor : null;
+}
+
+// Chave da transacao para deduplicacao. Android: o purchaseToken completo
+// (sensivel a maiusculas). iOS: o transactionId da transacao (nao o
+// originalTransactionId, que e o mesmo em todas as renovacoes).
+export function chaveDaTransacao(compra) {
+  if (ehAndroid()) {
+    const token = compra?.purchaseToken;
+    return typeof token === "string" && token ? `android:${token}` : null;
+  }
+  const id = compra?.transactionId || compra?.id;
+  return id ? `ios:${String(id)}` : null;
 }
 
 // No Android a compra pode chegar ainda sem pagamento (boleto, por exemplo).
 // Ela nao pode ser validada nem confirmada antes de virar "purchased": o
 // Google entrega de novo quando o pagamento cair.
-function compraPendenteAndroid(compra) {
-  return ANDROID && compra.purchaseState === "pending";
+export function compraPendente(compra) {
+  return ehAndroid() && compra?.purchaseState === "pending";
 }
 
-// Toda transacao que a loja entrega passa por aqui: a compra feita agora no
-// paywall, renovacoes com o app aberto, compras "Pedir para comprar" (iOS) ou
-// com pagamento pendente (Android) aprovadas depois e compras que ficaram sem
-// finalizar numa sessao anterior. A transacao so e finalizada DEPOIS que
-// `processar` (validacao no backend) termina sem erro: se o backend falhar,
-// ela continua pendente e e reprocessada, entao ninguem fica "pago sem
-// acesso". Deve rodar so com usuario logado, porque `processar` vincula a
-// compra a conta atual. Devolve a funcao que para de observar.
-export function observarCompras(processar) {
-  const lib = iap();
-
-  async function tratarCompra(compra) {
-    const aguardando =
-      compraEmAndamento?.sku === compra.productId
-        ? encerrarCompraEmAndamento()
-        : null;
-
-    if (compraPendenteAndroid(compra)) {
-      aguardando?.reject(erroPendente());
-      return;
-    }
-
-    let resultado;
-    try {
-      resultado = await processar(compra);
-    } catch (error) {
-      aguardando?.reject(error);
-      return;
-    }
-
-    try {
-      await lib.finishTransaction({ purchase: compra, isConsumable: false });
-    } catch {
-      // O backend ja registrou a compra; se finalizar falhar, a transacao e
-      // reentregue e a validacao (idempotente) roda de novo.
-    }
-    aguardando?.resolve(resultado);
-  }
-
-  const escutaCompra = lib.purchaseUpdatedListener(tratarCompra);
-
-  const escutaErro = lib.purchaseErrorListener((error) => {
-    encerrarCompraEmAndamento()?.reject(paraCompraError(error));
-  });
-
-  observando = true;
-  // Os listeners precisam existir antes de conectar, senao as transacoes
-  // pendentes reentregues na conexao (iOS) se perdem.
-  conectar()
-    .then(() => (ANDROID ? reprocessarNaoConfirmadasAndroid(tratarCompra) : null))
-    .catch(() => {});
-
-  return () => {
-    observando = false;
-    escutaCompra.remove();
-    escutaErro.remove();
-    encerrarCompraEmAndamento()?.reject(
-      new CompraError("Compra interrompida.", "loja"),
-    );
-  };
+export function compraDoLingueto(compra) {
+  return produtosDaPlataforma().includes(compra?.productId);
 }
 
-// Diferente do iOS, o Google Play nao reentrega ao conectar uma compra que
-// ficou sem confirmar (backend fora do ar, app fechado no meio). Se ninguem
-// confirmar em 3 dias, o Google reembolsa e cancela sozinho — entao cada
-// abertura do app busca essas compras e passa pelo mesmo fluxo.
-async function reprocessarNaoConfirmadasAndroid(tratarCompra) {
-  const compras = await iap().getAvailablePurchases();
-  for (const compra of compras ?? []) {
-    if (
-      compra.productId === PRODUTO_ANDROID &&
-      compra.purchaseState === "purchased" &&
-      !compra.isAcknowledgedAndroid
-    ) {
-      await tratarCompra(compra);
-    }
-  }
-}
-
-function pedidoDeCompra({ sku, offerToken }) {
-  if (ANDROID) {
+// Pedido de compra no formato do expo-iap 5.6.3 (RequestSubscriptionAndroidProps
+// / RequestSubscriptionIosProps). `identificador` e o UUID da conta devolvido
+// pelo backend; a loja o devolve na compra e o backend confere.
+export function pedidoDeCompra({ sku, offerToken }, identificador) {
+  if (ehAndroid()) {
     return {
-      // SEGURANCA (pendente, proxima rodada): sem obfuscatedAccountId, o
-      // backend nao sabe a qual conta a compra pertence (mesmo problema do
-      // appAccountToken no iOS, abaixo).
       google: {
         skus: [sku],
         subscriptionOffers: [{ sku, offerToken }],
+        obfuscatedAccountId: identificador,
       },
     };
   }
-  // SEGURANCA (pendente, proxima rodada): sem appAccountToken, o backend
-  // nao sabe a qual conta a compra pertence, entao "Restaurar compras"
-  // logado em outra conta libera o acesso nela tambem — uma assinatura
-  // paga pode liberar N contas. Corrigir junto com o api_lingueto.
-  return { apple: { sku } };
+  return { apple: { sku, appAccountToken: identificador } };
 }
 
-// Abre a folha de compra da loja e resolve com o que `processar` (de
-// observarCompras) devolveu para essa compra. `compra` e o `compra` de um
-// plano de buscarPlanos(). Cancelamento e pagamento pendente rejeitam com
-// CompraError code "cancelada" / "pendente".
-export async function comprar(compra) {
+// Abre a folha da loja. O resultado oficial chega pelo purchaseUpdatedListener;
+// o retorno (lista, possivelmente vazia) so adianta o que ja estiver pronto.
+// Verificado no expo-iap 5.6.3: no iOS, "Pedir para comprar"/pendente volta
+// vazio e a transacao chega depois pelo listener; no Android a lista vem da
+// Billing Library. Retorno vazio NAO significa que nada vai chegar.
+export async function solicitarCompra(compra, identificador) {
   const lib = iap();
-  const { sku } = compra ?? {};
-  if (!observando) {
-    throw new CompraError(
-      "Entre na sua conta para assinar.",
-      "indisponivel",
-    );
-  }
-  if (compraEmAndamento) {
-    throw new CompraError("Já existe uma compra em andamento.", "loja");
-  }
-  if (!sku || (ANDROID && !compra.offerToken)) {
+  if (!compra?.sku || (ehAndroid() && !compra.offerToken)) {
     throw new CompraError(
       `Não foi possível concluir a compra ${LOJA.na}. Tente novamente.`,
       "loja",
     );
   }
-  await conectar();
-
-  const resultado = new Promise((resolve, reject) => {
-    compraEmAndamento = { sku, resolve, reject };
-  });
-
   try {
     const retorno = await lib.requestPurchase({
-      request: pedidoDeCompra(compra),
+      request: pedidoDeCompra(compra, identificador),
       type: "subs",
     });
-    // Compra aprovada chega pelo listener antes desse retorno. Sem compra no
-    // retorno, nada vai chegar: nao deixa o paywall esperando pra sempre.
-    const semCompra = !retorno || (Array.isArray(retorno) && !retorno.length);
-    if (semCompra && compraEmAndamento?.sku === sku) {
-      encerrarCompraEmAndamento().reject(
-        new CompraError(
-          `Não foi possível concluir a compra ${LOJA.na}. Tente novamente.`,
-          "loja",
-        ),
-      );
-    }
+    if (Array.isArray(retorno)) return retorno.filter(Boolean);
+    return retorno ? [retorno] : [];
   } catch (error) {
-    if (compraEmAndamento?.sku === sku) {
-      encerrarCompraEmAndamento().reject(paraCompraError(error));
-    }
+    throw paraCompraError(error);
   }
-
-  return resultado;
 }
 
-// Assinaturas do Lingueto ativas na conta da loja do aparelho (Apple ID ou
+// Registra os observadores da loja. Devolve a funcao que os remove.
+export function registrarObservadores({ aoComprar, aoFalhar }) {
+  const lib = iap();
+  const escutaCompra = lib.purchaseUpdatedListener(aoComprar);
+  const escutaErro = lib.purchaseErrorListener((error) => aoFalhar(paraCompraError(error)));
+  let removido = false;
+  return () => {
+    if (removido) return;
+    removido = true;
+    escutaCompra?.remove?.();
+    escutaErro?.remove?.();
+  };
+}
+
+// Compras do Lingueto que a loja conhece na conta do aparelho (Apple ID ou
 // conta do Google), da mais recente pra mais antiga. Com `sincronizar`, forca
 // uma sincronizacao com a loja antes (usado no "Restaurar compras"; no iOS
-// pode pedir login do Apple ID).
-export async function buscarAssinaturasAtivas({ sincronizar = false } = {}) {
+// pode pedir login do Apple ID). No expo-iap 5.6.3 essa sincronizacao chama
+// getAvailablePurchases com alsoPublishToEventListenerIOS=false, entao nao
+// reemite as compras no listener; a deduplicacao do processador cobre o
+// caso de o StoreKit reentregar uma transacao nao finalizada ao mesmo tempo.
+export async function buscarComprasDaLoja({ sincronizar = false } = {}) {
   const lib = iap();
   await conectar();
   try {
     if (sincronizar) await lib.restorePurchases();
     const compras = await lib.getAvailablePurchases(
-      ANDROID ? undefined : { onlyIncludeActiveItemsIOS: true },
+      ehAndroid() ? undefined : { onlyIncludeActiveItemsIOS: true },
     );
     return (compras ?? [])
-      .filter((compra) => PRODUTOS_DA_PLATAFORMA.includes(compra.productId))
-      .filter((compra) => !compraPendenteAndroid(compra))
+      .filter(compraDoLingueto)
       .sort((a, b) => (b.transactionDate ?? 0) - (a.transactionDate ?? 0));
   } catch (error) {
     throw paraCompraError(error);
   }
 }
 
-export async function finalizarTransacao(compra) {
-  // Confirmar de novo uma compra ja confirmada da erro no Google Play.
-  if (ANDROID && compra.isAcknowledgedAndroid) return;
+// iOS: finaliza a transacao depois que o backend a registrou. No Android
+// quem confirma (acknowledge) e o backend; o app nao chama isto la.
+export async function finalizarTransacaoIOS(compra) {
+  if (ehAndroid()) return;
   await iap().finishTransaction({ purchase: compra, isConsumable: false });
 }
 
 // Tela de assinaturas da loja onde a pessoa assinou (`plataforma`, de
-// lojaDaAssinatura), que pode nao ser a do aparelho. Nenhuma das lojas deixa
+// assinatura_loja no /assinaturas/minha), que pode nao ser a do aparelho. Nenhuma das lojas deixa
 // o app cancelar a assinatura por conta propria. Antes de chamar, conferir
 // podeAbrirGerenciamento: assinatura da App Store nao abre no Android.
 export async function abrirGerenciarAssinaturas(plataforma = Platform.OS) {

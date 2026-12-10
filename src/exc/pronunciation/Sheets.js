@@ -6,6 +6,8 @@ import { PRECO_REFERENCIA_PREMIUM } from "../../pages/PaywallScreen";
 import { BoltIcon, BulbIcon, CheckIcon, XIcon } from "../grammarlab/icons";
 import { ArrowRightIcon, MicIcon } from "./icons";
 import { colors, fonts } from "./theme";
+import { plainText, splitHighlight } from "./highlight";
+import { nomeDoSomParecido, rotuloDoFoco } from "./fonemas";
 
 const STICKER_RIGHT = require("../../../assets/PR/sticker-right.png");
 const STICKER_WRONG = require("../../../assets/PR/sticker-wrong.png");
@@ -239,29 +241,27 @@ export function corDaNota(nota) {
   return colors.orangeText;
 }
 
-// Palavra com o "TH" na cor da nota do som treinado (foco); o resto em branco.
-function FocusWord({ text, color }) {
-  const parts = String(text).split(/(th)/i);
+// Palavra com as letras do som treinado (mesmo destaque da aula) na cor da
+// nota do foco; o resto em branco.
+function FocusWord({ text, destaque, color }) {
   return (
-    <Text style={styles.fbWord} accessibilityLabel={text}>
-      {parts.map((part, i) => (
-        <Text key={i} style={{ color: /^th$/i.test(part) ? color : colors.text }}>
-          {part}
+    <Text style={styles.fbWord} accessibilityLabel={plainText(text)}>
+      {splitHighlight(text, destaque).map((part, i) => (
+        <Text key={i} style={{ color: part.on ? color : colors.text }}>
+          {part.text}
         </Text>
       ))}
     </Text>
   );
 }
 
-const NOME_SOM = { t: "T", d: "D", f: "F", v: "V", s: "S", z: "Z", th: "TH /θ/", dh: "TH /ð/" };
-
 /*
   Resultado do feedback instantaneo (SpeechAce via /pronuncia/avaliar): nota
-  grande de 0 a 100, a palavra com o TH em verde ou vermelho (na frase, cada
+  grande de 0 a 100, a palavra com o som treinado em verde ou vermelho (na frase, cada
   palavra com a sua cor), a dica em portugues e quantos feedbacks restam hoje.
   `result` e a resposta da API; `isWord` escolhe o layout.
 */
-export function FeedbackSheet({ result, text, isWord, onRetry, onClose, bottomInset }) {
+export function FeedbackSheet({ result, text, destaque, isWord, onRetry, onClose, bottomInset }) {
   const y = useSlideUp();
   const pop = useRef(new Animated.Value(0.6)).current;
   useEffect(() => {
@@ -273,7 +273,7 @@ export function FeedbackSheet({ result, text, isWord, onRetry, onClose, bottomIn
   const foco = result.foco;
   const cota = result.cota;
   const soou = foco && foco.nota < 70 && foco.soou_como && foco.soou_como !== foco.fonema
-    ? NOME_SOM[foco.soou_como] || foco.soou_como.toUpperCase()
+    ? nomeDoSomParecido(foco.soou_como)
     : null;
 
   return (
@@ -307,10 +307,10 @@ export function FeedbackSheet({ result, text, isWord, onRetry, onClose, bottomIn
         <View style={styles.fbCard}>
           {isWord ? (
             <>
-              <FocusWord text={text} color={foco ? corDaNota(foco.nota) : cor} />
+              <FocusWord text={text} destaque={destaque} color={foco ? corDaNota(foco.nota) : cor} />
               {foco ? (
                 <Text style={styles.fbFocus}>
-                  Som do TH: <Text style={{ color: corDaNota(foco.nota) }}>{foco.nota}/100</Text>
+                  {rotuloDoFoco(foco.fonema)}: <Text style={{ color: corDaNota(foco.nota) }}>{foco.nota}/100</Text>
                   {soou ? ` · soou como ${soou}` : ""}
                 </Text>
               ) : null}

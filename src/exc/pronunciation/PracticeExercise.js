@@ -10,7 +10,8 @@ import { hasFullAccess } from "../../util/plans";
 import { BoltIcon } from "../grammarlab/icons";
 import { MicIcon, PlayIcon, SpeakerIcon, StopIcon, UsersIcon } from "./icons";
 import { FeedbackSheet, PremiumSheet } from "./Sheets";
-import { Dots, frameStyles, PronunciationFrame, ThText, Tip } from "./Frame";
+import { Dots, frameStyles, HighlightText, PronunciationFrame, Tip } from "./Frame";
+import { plainText } from "./highlight";
 import { neutralAttempt } from "./scoring";
 import { useVoicePractice } from "./useVoicePractice";
 import { colors, fonts, TH_BLUE } from "./theme";
@@ -51,7 +52,8 @@ const TITULO_FALHA = {
 
   activity: { stage, lessonTag, title, items: [{ text, pt, say?, audioSource? }],
     tip, finishLabel?, foco? }
-  `foco` sao os fonemas da aula em ARPAbet ("th", "dh"), para a dica do TH.
+  `foco` sao os fonemas da aula em ARPAbet ("th", "dh", "t", "r", "iy"...), para
+  a dica do feedback instantaneo. `destaque`: letras em azul (ver highlight.js).
   `say` e o que a voz le (padrao: text em minusculas na palavra, text na frase).
 */
 export function PracticeExercise({ variant, activity, next, onAttempt, userXp = 0, comboSession }) {
@@ -83,7 +85,8 @@ export function PracticeExercise({ variant, activity, next, onAttempt, userXp = 
   const rec = voice.recs[key];
   const recording = voice.recKey === key;
   const playingMine = voice.speaking === "mine";
-  const spoken = item.say || (isWord ? item.text.toLowerCase() : item.text);
+  const shownText = plainText(item.text);
+  const spoken = item.say || (isWord ? shownText.toLowerCase() : shownText);
   const last = index >= items.length - 1;
 
   const resetItem = () => {
@@ -128,7 +131,7 @@ export function PracticeExercise({ variant, activity, next, onAttempt, userXp = 
       if (!arquivo?.id) throw new Error("Upload de audio nao retornou um id.");
       await criarPostAudio(arquivo.id, {
         origem: "pronuncia",
-        aulaPrompt: `${activity.lessonTag ? `${activity.lessonTag} · ` : ""}Pronuncie: “${item.text}”`.slice(0, 1000),
+        aulaPrompt: `${activity.lessonTag ? `${activity.lessonTag} · ` : ""}Pronuncie: “${shownText}”`.slice(0, 1000),
         cursoNome: COURSE_NAME,
       });
       setPosted((current) => ({ ...current, [key]: true }));
@@ -212,6 +215,7 @@ export function PracticeExercise({ variant, activity, next, onAttempt, userXp = 
           <FeedbackSheet
             result={feedback}
             text={item.text}
+            destaque={activity.destaque}
             isWord={isWord}
             bottomInset={insets.bottom}
             onClose={() => setFeedback(null)}
@@ -243,7 +247,7 @@ export function PracticeExercise({ variant, activity, next, onAttempt, userXp = 
         key={index}
         style={[frameStyles.wordCard, !isWord && { alignItems: "flex-start", paddingVertical: 22 }]}
       >
-        <ThText text={item.text} style={isWord ? styles.bigWord : styles.sentence} />
+        <HighlightText text={item.text} destaque={activity.destaque} style={isWord ? styles.bigWord : styles.sentence} />
         <Text style={[styles.pt, !isWord && { marginTop: 10, fontSize: 15, lineHeight: 21 }]}>{item.pt}</Text>
         {isWord ? (
           <Text style={styles.pos}>

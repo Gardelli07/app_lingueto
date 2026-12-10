@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -7,18 +7,16 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
-import { ApiError } from "../services/api";
 import { MODO_SANDBOX_COMPRAS } from "../services/assinaturas";
-import {
-  COMPRA_SUPORTADA,
-  CompraError,
-  LOJA,
-  buscarPlanos,
-  comprar,
-} from "../services/iap";
+import { CompraError, tituloDoErro } from "../services/errosCompra";
+import { mensagemCompraRegistrada, mensagemRestauracaoComAcesso } from "../services/mensagensCompra";
+import { COMPRA_SUPORTADA, LOJA, buscarPlanos, podeAbrirGerenciamento } from "../services/iap";
+import { bloqueioNovaAssinatura, textoBloqueioNovaAssinatura } from "../services/acessoPremium";
+import { copiarTexto } from "../util/clipboard";
 import { useTheme, useThemedStyles } from "../theme";
 
 // No modo sandbox (teste local) a loja nao e consultada: o preco mostrado e o
@@ -162,11 +160,62 @@ const CATALOGO_INICIAL = {
   planos: {},
 };
 
+// Alerta de um erro de compra/restauracao. Titularidade em revisao com
+// protocolo ganha o botao de copiar.
+function alertarErroCompra(error, gerenciar) {
+  if (!(error instanceof CompraError)) {
+    Alert.alert(
+      "Não foi possível concluir",
+      "Ocorreu um erro inesperado. Tente novamente.",
+    );
+    return;
+  }
+  if (error.code === "cancelada") return;
+  // Etapa 3.3: pagamento pendente na loja (conferido na hora da compra).
+  if (error.code === "pendencia_loja" && gerenciar) {
+    Alert.alert(tituloDoErro(error), error.message, [
+      { text: "Gerenciar na loja", onPress: gerenciar },
+      { text: "OK" },
+    ]);
+    return;
+  }
+  if (error.code === "titularidade_em_revisao" && error.protocolo) {
+    Alert.alert(tituloDoErro(error), error.message, [
+      { text: "Copiar protocolo", onPress: () => copiarTexto(error.protocolo) },
+      { text: "OK" },
+    ]);
+    return;
+  }
+  Alert.alert(tituloDoErro(error), error.message);
+}
+
+// Mensagem depois de uma compra registrada pelo backend. Premium so e
+// anunciado quando o /assinaturas/minha confirmou o acesso.
+// Textos em services/mensagensCompra.js (Etapa 3.2): acesso completo de
+// outra origem nao prova que a assinatura nova esta ativa; Android sem
+// confirmacao e pagamento pendente sao ditos explicitamente.
+function alertarCompraRegistrada(resultado, fechar) {
+  const { titulo, mensagem, fechar: deveFechar } = mensagemCompraRegistrada(resultado, Platform.OS);
+  Alert.alert(titulo, mensagem);
+  if (deveFechar) fechar();
+}
+
 export default function PaywallScreen({ navigation, route }) {
   const CORES = useTheme();
   const COLORS = paywallColors(CORES);
   const styles = useThemedStyles(makeStyles);
-  const { restaurarCompras, assinarSandbox } = useAuth();
+  const { user, comprarPremium, restaurarCompras, assinarSandbox, atualizarAcesso, gerenciarAssinatura } = useAuth();
+  // Etapa 3.3: pagamento pendente regularizavel na loja -> sem "Assinar"
+  // (mesma regra do Perfil e do comprar). Gerenciar e Restaurar continuam.
+  // O estado e relido ao abrir a tela e na volta da loja: quando a pendencia
+  // sai do /minha, a compra volta a ser oferecida.
+  const bloqueio = bloqueioNovaAssinatura(user?.acesso);
+  useEffect(() => {
+    atualizarAcesso?.({ forcar: true });
+  }, [atualizarAcesso]);
+  // Trava sincrona da tela: o estado `submitting` so vale no proximo render,
+  // e dois toques no mesmo instante passariam pelos dois.
+  const ocupadoRef = useRef(false);
   // 'monthly' | 'yearly'; quem abre o paywall pode mandar o plano ja escolhido.
   const [billing, setBilling] = useState(
     route?.params?.billing === "yearly" ? "yearly" : "monthly",
@@ -211,17 +260,31 @@ export default function PaywallScreen({ navigation, route }) {
   const catalogoComErro = PRECO_DA_LOJA && catalogo.status === "erro";
   const aguardandoCatalogo =
     PRECO_DA_LOJA && catalogo.status === "carregando";
+  const bloqueado = selected === "premium" && !!bloqueio && !MODO_SANDBOX_COMPRAS;
   let ctaLabel;
   if (selected === "free") ctaLabel = "Continuar com o Free";
+  else if (bloqueado) ctaLabel = "Regularizar pagamento pendente";
   else if (catalogoComErro) ctaLabel = "Tentar carregar os preços de novo";
   else if (aguardandoCatalogo) ctaLabel = "Começar agora";
   else ctaLabel = `Começar agora → ${selectedPlan.priceNow}`;
 
   const ocupado = submitting || restaurando;
-  const ctaDisabled = ocupado || (selected === "premium" && aguardandoCatalogo);
+  const ctaDisabled = ocupado || (selected === "premium" && aguardandoCatalogo && !bloqueado);
 
   const handleClose = () => {
     navigation.goBack();
+  };
+
+  const gerenciarPendencia = (plataforma) => {
+    if (podeAbrirGerenciamento(plataforma)) {
+      gerenciarAssinatura(plataforma).catch(() => {
+        const { titulo, mensagem } = textoBloqueioNovaAssinatura({ plataforma });
+        Alert.alert(titulo, mensagem);
+      });
+      return;
+    }
+    const { titulo, mensagem } = textoBloqueioNovaAssinatura({ plataforma });
+    Alert.alert(titulo, mensagem);
   };
 
   const handleSubscribe = async () => {
@@ -229,7 +292,11 @@ export default function PaywallScreen({ navigation, route }) {
       handleClose();
       return;
     }
-    if (ocupado) return;
+    if (ocupadoRef.current || ocupado) return;
+    if (bloqueado) {
+      gerenciarPendencia(bloqueio.plataforma);
+      return;
+    }
     if (MODO_SANDBOX_COMPRAS) {
       await handleSubscribeSandbox();
       return;
@@ -245,50 +312,21 @@ export default function PaywallScreen({ navigation, route }) {
       carregarCatalogo();
       return;
     }
+    const plano = catalogo.planos[billing === "yearly" ? "anual" : "mensal"];
+    if (!plano) return;
 
+    ocupadoRef.current = true;
     setSubmitting(true);
     try {
-      // A folha da loja abre aqui. O acesso e liberado pelo AuthContext
-      // depois que o backend valida a transacao; `comprar` devolve o resultado.
-      const { acessoCompleto } = await comprar(
-        catalogo.planos[billing === "yearly" ? "anual" : "mensal"].compra,
-      );
-      if (acessoCompleto) {
-        Alert.alert(
-          "Assinatura ativa",
-          `Tudo pronto! O Premium já está liberado na sua conta.\n\n Para mais detalhes, acesse ${LOJA.caminhoAssinaturas}.`,
-        );
-        handleClose();
-      } else {
-        Alert.alert(
-          "Compra recebida",
-          'Ainda não conseguimos liberar o seu acesso. Toque em "Restaurar compras" em alguns instantes.',
-        );
-      }
+      // Sessao -> identificador da conta -> folha da loja -> validacao no
+      // backend -> acesso pelo /assinaturas/minha (services/compras.js).
+      const resultado = await comprarPremium(plano.compra);
+      alertarCompraRegistrada(resultado, handleClose);
     } catch (error) {
-      if (error instanceof CompraError) {
-        if (error.code !== "cancelada") {
-          Alert.alert(
-            error.code === "pendente"
-              ? "Compra pendente"
-              : "Não foi possível assinar",
-            error.message,
-          );
-        }
-      } else if (error instanceof ApiError) {
-        // A loja cobrou, mas o backend nao validou (rede, servidor). A
-        // transacao fica pendente e e reenviada; o usuario nao paga de novo.
-        Alert.alert(
-          "Não foi possível liberar o acesso",
-          `${error.message}\n\nSe a compra foi concluída, você não será cobrado de novo: toque em "Restaurar compras" para liberar.`,
-        );
-      } else {
-        Alert.alert(
-          "Não foi possível assinar",
-          "Não foi possível confirmar a assinatura. Tente novamente.",
-        );
-      }
+      // O comprar confere a pendencia de novo com o /minha atual.
+      alertarErroCompra(error, () => gerenciarPendencia(error.plataformaLoja ?? Platform.OS));
     } finally {
+      ocupadoRef.current = false;
       setSubmitting(false);
     }
   };
@@ -296,6 +334,7 @@ export default function PaywallScreen({ navigation, route }) {
   // Teste local: pula a loja e pede pro backend (MODO_SANDBOX_COMPRAS=true)
   // gravar uma assinatura de teste.
   const handleSubscribeSandbox = async () => {
+    ocupadoRef.current = true;
     setSubmitting(true);
     try {
       const { acessoCompleto } = await assinarSandbox();
@@ -317,26 +356,48 @@ export default function PaywallScreen({ navigation, route }) {
         `${error.message}\n\nConfira se a API local está rodando com MODO_SANDBOX_COMPRAS=true.`,
       );
     } finally {
+      ocupadoRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleRestore = async () => {
-    if (ocupado) return;
+    if (ocupadoRef.current || ocupado) return;
+    ocupadoRef.current = true;
     setRestaurando(true);
     try {
-      const resultado = await restaurarCompras();
-      if (!resultado) {
+      const r = await restaurarCompras();
+      if (!r.encontradas) {
         Alert.alert(
           "Nenhuma assinatura encontrada",
-          `Não encontramos uma assinatura ativa do Lingueto ${LOJA.nestaConta}.`,
+          r.pendentes
+            ? `Há uma compra aguardando a aprovação do pagamento ${LOJA.na}. Quando ela for aprovada, abra o Lingueto nesta conta.`
+            : `Não encontramos uma assinatura ativa do Lingueto ${LOJA.nestaConta}.`,
         );
-      } else if (resultado.acessoCompleto) {
-        Alert.alert(
-          "Compras restauradas",
-          "O Premium já está liberado na sua conta.",
-        );
+      } else if (r.acessoCompleto && r.recusas.length) {
+        // Acesso de outra origem nao esconde uma compra recusada/em revisao.
+        alertarErroCompra(r.recusas[0]);
+      } else if (r.acessoCompleto) {
+        const { titulo, mensagem } = mensagemRestauracaoComAcesso(r, Platform.OS);
+        Alert.alert(titulo, mensagem);
         handleClose();
+      } else if (r.recusas.length) {
+        // Recusa do backend (revisao com protocolo, compra de teste...).
+        alertarErroCompra(r.recusas[0]);
+      } else if (r.outraConta && !r.registradas) {
+        Alert.alert(
+          "Assinatura de outra conta",
+          `A assinatura encontrada ${LOJA.nestaConta} pertence a outra conta do Lingueto. Entre na conta usada na compra para ter acesso.`,
+        );
+      } else if (r.temporarias.length) {
+        alertarErroCompra(r.temporarias[0]);
+      } else if (!r.acessoConfirmado && r.erroAcesso) {
+        alertarErroCompra(r.erroAcesso);
+      } else if (!r.registradas) {
+        Alert.alert(
+          "Nenhuma assinatura encontrada",
+          `Não encontramos uma assinatura ativa desta conta do Lingueto ${LOJA.nestaConta}.`,
+        );
       } else {
         Alert.alert(
           "Assinatura inativa",
@@ -344,14 +405,9 @@ export default function PaywallScreen({ navigation, route }) {
         );
       }
     } catch (error) {
-      if (!(error instanceof CompraError && error.code === "cancelada")) {
-        const message =
-          error instanceof CompraError || error instanceof ApiError
-            ? error.message
-            : "Não foi possível restaurar as compras. Tente novamente.";
-        Alert.alert("Não foi possível restaurar", message);
-      }
+      alertarErroCompra(error);
     } finally {
+      ocupadoRef.current = false;
       setRestaurando(false);
     }
   };
@@ -523,12 +579,17 @@ export default function PaywallScreen({ navigation, route }) {
             onPress={handleSubscribe}
             disabled={ctaDisabled}
           >
-            {submitting || (selected === "premium" && aguardandoCatalogo) ? (
+            {submitting || (selected === "premium" && aguardandoCatalogo && !bloqueado) ? (
               <ActivityIndicator color={COLORS.onAccent} />
             ) : (
               <Text style={styles.ctaText}>{ctaLabel}</Text>
             )}
           </TouchableOpacity>
+          {bloqueado ? (
+            <Text style={styles.avisoPendencia}>
+              {textoBloqueioNovaAssinatura(bloqueio).mensagem}
+            </Text>
+          ) : null}
           <Text style={styles.disclaimer}>
             Cancele quando quiser. Renovação automática até o cancelamento.
           </Text>
@@ -746,5 +807,11 @@ const makeStyles = (CORES) => {
       paddingHorizontal: 12,
     },
     restoreText: { fontSize: 13, fontWeight: "700", color: COLORS.blue },
+    avisoPendencia: {
+      textAlign: "center",
+      fontSize: 13,
+      color: COLORS.ink,
+      marginTop: 10,
+    },
   });
 };

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { MouthDiagram } from "./MouthDiagram";
+import { hasMouthDiagram, MouthDiagram } from "./MouthDiagram";
 import { frameStyles, PronunciationFrame, Tip } from "./Frame";
 import { neutralAttempt } from "./scoring";
 import { colors, fonts } from "./theme";
@@ -9,13 +9,16 @@ import { colors, fonts } from "./theme";
   Etapa 2 do Pronunciation Lab (Exercise35): ilustracao da boca, os passos em
   portugues e a dica (botao da lampada). Sem pergunta.
 
-  activity: { stage, lessonTag, caption, steps: [texto], tip }
-  Por enquanto a ilustracao e a do /θ/ (MouthDiagram).
+  activity: { stage, lessonTag, mouth?, caption, steps: [texto], tip }
+  mouth: qual desenho da boca (ver mouths.js). Sem o campo = "th" (Pron01);
+  null ou desconhecido = sem desenho (a legenda aparece sozinha, se houver).
 */
 export function UnderstandExercise({ activity, next, onAttempt, userXp = 0, comboSession }) {
   const scrollRef = useRef(null);
   const [tip, setTip] = useState(false);
   const doneRef = useRef(false);
+  const mouth = activity.mouth === undefined ? "th" : activity.mouth;
+  const showDiagram = hasMouthDiagram(mouth);
 
   const advance = () => {
     if (doneRef.current) return;
@@ -38,10 +41,14 @@ export function UnderstandExercise({ activity, next, onAttempt, userXp = 0, comb
         if (!tip) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
       }}
     >
-      <View style={styles.figure}>
-        <MouthDiagram />
-        {activity.caption ? <Text style={styles.caption}>{activity.caption}</Text> : null}
-      </View>
+      {showDiagram || activity.caption ? (
+        <View style={styles.figure}>
+          {showDiagram ? <MouthDiagram sound={mouth} /> : null}
+          {activity.caption ? (
+            <Text style={[styles.caption, !showDiagram && styles.captionAlone]}>{activity.caption}</Text>
+          ) : null}
+        </View>
+      ) : null}
       <Text style={frameStyles.label}>PASSOS</Text>
       <View style={{ gap: 8 }}>
         {activity.steps.map((text, i) => (
@@ -68,6 +75,7 @@ const styles = StyleSheet.create({
     borderColor: colors.cardBorder,
   },
   caption: { marginTop: 6, textAlign: "center", fontFamily: fonts.semibold, fontSize: 12, color: "#7f8aad" },
+  captionAlone: { marginTop: 0, paddingVertical: 8, fontSize: 15, lineHeight: 21, color: colors.text },
   step: {
     paddingVertical: 12,
     paddingHorizontal: 14,

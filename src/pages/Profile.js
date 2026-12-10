@@ -20,16 +20,15 @@ import { excluirConta } from "../services/usuarios";
 import {
   COMPRA_SUPORTADA,
   LOJAS,
-  abrirGerenciarAssinaturas,
   podeAbrirGerenciamento,
 } from "../services/iap";
+import { descreverAcesso } from "../services/acessoPremium";
 import { getLevelProgress } from "../util/xp";
 import { clearAllLocalProgress } from "../util/courseCatalog";
 import { clearAllAulasPlusProgress } from "./aulas/aulasplus/progress";
 import { fetchResumoProgresso, resetarProgresso } from "../services/progresso";
 import { fetchEstatisticasDesafios } from "../services/desafios";
 import { NOME_PROFESSOR, resetarTempoProfessor } from "../services/professor";
-import { hasFullAccess } from "../util/plans";
 import {
   DEFAULT_REMINDER_HOUR,
   DEFAULT_REMINDER_MINUTE,
@@ -202,11 +201,10 @@ function Row({ icon, label, right, isLast, onPress }) {
 const comingSoon = (title) => () => Alert.alert(title, "Em breve.");
 
 export default function ProfileScreen({ navigation }) {
-  const { user, signOut, updateUser } = useAuth();
+  const { user, signOut, updateUser, gerenciarAssinatura, atualizarAcesso } = useAuth();
   const CORES = useTheme();
   const { isDark, setMode } = useThemeMode();
   const styles = useThemedStyles(makeStyles);
-  const fullAccess = hasFullAccess(user);
 
   const displayName = user?.nome_exibicao?.trim() || user?.login || "Usuário";
   const email = user?.email || user?.login || "";
@@ -287,36 +285,57 @@ export default function ProfileScreen({ navigation }) {
 
   const levelProgress = getLevelProgress(totalXp);
 
-  // Cancelar ou trocar de plano e feito na loja: nenhuma delas deixa o app
-  // cancelar a assinatura por conta propria. O plano exibido vem do backend.
-  // A loja e a de onde a pessoa assinou (backend), nao a do aparelho: quem
-  // assinou no iPhone e abre o app no Android continua sendo da App Store.
-  // Sem loja (sem assinatura, contrato corporativo, acesso manual) nao ha o
-  // que gerenciar.
-  const plataformaAssinatura = user?.loja_assinatura ?? null;
+  // O plano vem do backend (GET /assinaturas/minha), pela origem do acesso:
+  // loja, demonstracao, contrato corporativo, empresa/permissao. Cancelar ou
+  // trocar de plano e feito na loja; o "Gerenciar" so aparece quando a fonte
+  // do acesso e uma assinatura de loja (assinatura_loja), e abre a loja onde
+  // a pessoa assinou, que pode nao ser a do aparelho.
+  const planoInfo = descreverAcesso(user?.acesso);
+  const plataformaAssinatura = planoInfo.plataformaLoja;
   const lojaAssinatura = LOJAS[plataformaAssinatura] ?? null;
-  const podeGerenciarAssinatura =
-    fullAccess && !!lojaAssinatura && COMPRA_SUPORTADA;
+  const acaoDoPlano =
+    planoInfo.acao === "gerenciar" && !(lojaAssinatura && COMPRA_SUPORTADA)
+      ? null
+      : planoInfo.acao;
   const handlePlanAction = () => {
-    if (!fullAccess) {
+    if (acaoDoPlano === "assinar") {
       navigation.navigate("Paywall");
       return;
     }
-    if (!lojaAssinatura) return;
-    if (!podeAbrirGerenciamento(plataformaAssinatura)) {
+    if (acaoDoPlano === "verificar") {
+      atualizarAcesso({ forcar: true });
+      return;
+    }
+    if (acaoDoPlano !== "gerenciar" || !lojaAssinatura) return;
+    abrirLoja(plataformaAssinatura);
+  };
+  // Abre o gerenciamento da loja ONDE a assinatura foi feita (pode nao ser a
+  // do aparelho). Usado pelo cartao principal e por cada assinatura da lista.
+  function abrirLoja(plataforma) {
+    const loja = LOJAS[plataforma];
+    if (!loja) return;
+    if (!podeAbrirGerenciamento(plataforma)) {
       Alert.alert(
-        `Assinatura feita ${lojaAssinatura.na}`,
-        `A Apple só permite gerenciar essa assinatura num iPhone ou iPad: abra ${lojaAssinatura.caminhoAssinaturas}.`,
+        `Assinatura feita ${loja.na}`,
+        `A Apple só permite gerenciar essa assinatura num iPhone ou iPad: abra ${loja.caminhoAssinaturas}.`,
       );
       return;
     }
-    abrirGerenciarAssinaturas(plataformaAssinatura).catch(() => {
+    gerenciarAssinatura(plataforma).catch(() => {
       Alert.alert(
         "Não foi possível abrir",
-        `Para gerenciar a assinatura, abra ${lojaAssinatura.caminhoAssinaturas}.`,
+        `Para gerenciar a assinatura, abra ${loja.caminhoAssinaturas}.`,
       );
     });
-  };
+  }
+  // Assinaturas de loja alem da do cartao principal (Etapa 3.2): aparecem
+  // mesmo com acesso manual/corporativo, com pagamento pendente ou de teste.
+  const assinaturasLoja = planoInfo.assinaturasLoja ?? [];
+  const rotuloAcaoDoPlano = {
+    assinar: "Assinar o Premium",
+    gerenciar: "Gerenciar assinatura",
+    verificar: "Tentar de novo",
+  }[acaoDoPlano];
 
   const handleResetLessons = () => {
     Alert.alert(
@@ -495,32 +514,36 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.planBlob} />
           <View style={styles.planTitleRow}>
             <IconCrown />
-            <Text style={styles.planTitle}>
-              {fullAccess ? "Plano Premium" : "Plano Gratuito"}
-            </Text>
+            <Text style={styles.planTitle}>{planoInfo.titulo}</Text>
           </View>
-          <Text style={styles.planDesc}>
-            {fullAccess
-              ? "Todas as lições, cursos e níveis estão liberados na sua conta."
-              : "Desbloqueie todos os cursos, níveis e aulas."}
-          </Text>
-          {/* Quem cobra, renova e cancela e a loja. Com acesso vindo de contrato
-              corporativo nao existe loja envolvida, por isso a frase e condicional. */}
-          {fullAccess ? (
-            <Text style={styles.planDesc}>
-              {podeGerenciarAssinatura
-                ? `A cobrança e a renovação ficam ${lojaAssinatura.com} — é lá que você troca de plano, cancela ou pede reembolso.`
-                : "Se você assinou por uma loja, a cobrança e o cancelamento são feitos nela, no aparelho em que a assinatura foi contratada."}
-            </Text>
+          <Text style={styles.planDesc}>{planoInfo.descricao}</Text>
+          {planoInfo.aviso ? (
+            <Text style={styles.planDesc}>{planoInfo.aviso}</Text>
           ) : null}
-          {!fullAccess || podeGerenciarAssinatura ? (
+          {rotuloAcaoDoPlano ? (
             <Pressable style={styles.planBtn} onPress={handlePlanAction}>
-              <Text style={styles.planBtnText}>
-                {fullAccess ? "Gerenciar assinatura" : "Assinar o Premium"}
-              </Text>
+              <Text style={styles.planBtnText}>{rotuloAcaoDoPlano}</Text>
               <IconArrow />
             </Pressable>
           ) : null}
+          {assinaturasLoja.map((item, i) => (
+            <View key={`${item.plataformaLoja}-${i}`} style={styles.planStoreItem}>
+              <Text style={styles.planStoreTitle}>
+                {item.precisaAcao ? "Atenção · " : ""}
+                {item.titulo}
+              </Text>
+              <Text style={styles.planDesc}>{item.descricao}</Text>
+              {item.aviso ? <Text style={styles.planDesc}>{item.aviso}</Text> : null}
+              {COMPRA_SUPORTADA ? (
+                <Pressable style={styles.planBtn} onPress={() => abrirLoja(item.plataformaLoja)}>
+                  <Text style={styles.planBtnText}>
+                    {`Gerenciar ${LOJAS[item.plataformaLoja]?.na ?? "na loja"}`}
+                  </Text>
+                  <IconArrow />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
         </View>
 
         {/* aparência */}
@@ -732,6 +755,8 @@ const makeStyles = (CORES) => {
     },
     planTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     planTitle: { color: CORES.WHITE, fontSize: 18, fontWeight: "900" },
+    planStoreItem: { marginTop: 16 },
+    planStoreTitle: { color: CORES.WHITE, fontSize: 15, fontWeight: "900" },
     planDesc: { color: CORES.PROFILE_PLAN_DESC, fontSize: 14, fontWeight: "600", marginTop: 6, lineHeight: 20 },
     planBtn: {
       marginTop: 16, alignSelf: "flex-start", backgroundColor: CORES.PROFILE_GOLD,

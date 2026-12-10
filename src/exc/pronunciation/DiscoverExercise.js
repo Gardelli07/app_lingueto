@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { playCorrect, playWrong } from "../grammarlab/feedback";
 import { PlayIcon } from "./icons";
 import { AnswerSheet } from "./Sheets";
-import { frameStyles, optionColors, PronunciationFrame, ThText } from "./Frame";
+import { frameStyles, HighlightText, optionColors, PronunciationFrame } from "./Frame";
+import { plainText } from "./highlight";
 import { gainForCorrect } from "./scoring";
 import { useVoicePractice } from "./useVoicePractice";
 import { colors, fonts } from "./theme";
@@ -84,8 +85,8 @@ export function DiscoverExercise({ activity, next, onAttempt, xpProjection, user
     >
       <Text style={frameStyles.h1}>{activity.title}</Text>
       <Text style={frameStyles.sub}>{activity.instruction}</Text>
-      <View style={styles.wordBox} accessible accessibilityLabel={activity.word}>
-        <ThText text={activity.word} style={styles.wordBoxText} />
+      <View style={styles.wordBox} accessible accessibilityLabel={plainText(activity.word)}>
+        <HighlightText text={activity.word} destaque={activity.destaque} style={styles.wordBoxText} />
       </View>
       <View style={styles.audioRow}>
         {activity.audios.map((audio, i) => {

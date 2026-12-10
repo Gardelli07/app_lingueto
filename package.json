@@ -8,7 +8,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "badwords:demo": "tsx badwords/src/demo.ts",
-    "badwords:build": "tsc -p badwords/tsconfig.json"
+    "badwords:build": "tsc -p badwords/tsconfig.json",
+    "test": "node --import ./test/suporte/registrar.mjs --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.1",

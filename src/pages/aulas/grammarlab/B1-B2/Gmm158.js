@@ -15,8 +15,7 @@ const LESSON_SLIDES = [
           after: " finished. Give me a minute to save it.",
           options: ["just", "yet", "ever"],
           correctAnswer: "just",
-          hint:
-            "**just** = acabou de: I've just eaten. Fica entre have / has e o particípio.",
+          hint: "**just** = acabou de: I've just eaten. Fica entre have / has e o particípio.",
           explanation: "Isso aí! “I've just finished” = “Acabei de terminar.”",
           correction: "Quase! “Acabei de” = **just**.",
         },
@@ -31,9 +30,9 @@ const LESSON_SLIDES = [
           before: "Have you packed your bags ",
           after: "?",
           answer: "yet",
-          hint:
-            "**yet** = ainda (na negativa) / já (na pergunta). Vai no final da frase: I haven't finished yet. · Have you finished yet?",
-          explanation: "Isso! “Have you packed your bags yet?” = “Você já fez as malas?”",
+          hint: "**yet** = ainda (na negativa) / já (na pergunta). Vai no final da frase: I haven't finished yet. · Have you finished yet?",
+          explanation:
+            "Isso! “Have you packed your bags yet?” = “Você já fez as malas?”",
           correction: "A palavra certa é **yet**: pergunta, no final.",
         },
       ],
@@ -51,8 +50,7 @@ const LESSON_SLIDES = [
             ["I still haven't eaten.", "Ainda não comi (e já devia)."],
           ],
           rightOrder: [2, 3, 1, 0],
-          hint:
-            "Afirmativa → **already** (entre have e o particípio) · negativa e pergunta → **yet** (no final).",
+          hint: "Afirmativa → **already** (entre have e o particípio) · negativa e pergunta → **yet** (no final).",
           explanation: "Mandou bem! Você domina just, already, yet e still.",
           correction:
             "Esse par não combina. **just** = acabei de · **already** = já · **yet** = ainda não · **still haven't** = ainda não (impaciência).",
@@ -68,10 +66,11 @@ const LESSON_SLIDES = [
           prompt: "Ela já foi embora.",
           answer: ["She", "has", "already", "left"],
           bank: ["She", "has", "already", "left", "yet", "leaved"],
-          hint:
-            "**already** = já (antes do esperado), em frases afirmativas: She's already left. Fica entre have / has e o particípio.",
-          explanation: "Perfeito! “She has already left” = “Ela já foi embora.”",
-          correction: "O certo é **She has already left.** Has + already + left.",
+          hint: "**already** = já (antes do esperado), em frases afirmativas: She's already left. Fica entre have / has e o particípio.",
+          explanation:
+            "Perfeito! “She has already left” = “Ela já foi embora.”",
+          correction:
+            "O certo é **She has already left.** Has + already + left.",
         },
       ],
     },
@@ -83,10 +82,15 @@ const LESSON_SLIDES = [
         {
           say: "Have you finished yet?",
           audioSource: require("../../../../../mp3/GL/B1-B2/Gmm158S5.mp3"),
-          options: ["Have you finished yet?", "Have you finished it?", "Did you finish?"],
+          options: [
+            "Have you finished yet?",
+            "Have you finished it?",
+            "Did you finish?",
+          ],
           correctAnswer: "Have you finished yet?",
           hint: "Escute **Have you finished** e o final: **yet** ou **it**.",
-          explanation: "Ótimo ouvido! “Have you finished yet?” = “Você já terminou?”",
+          explanation:
+            "Ótimo ouvido! “Have you finished yet?” = “Você já terminou?”",
           correction:
             "A frase é **Have you finished yet?** Use o botão 0.5× para ouvir o final.",
         },
@@ -102,8 +106,7 @@ const LESSON_SLIDES = [
           after: " haven't received the package.",
           options: ["yet", "still", "just"],
           correctAnswer: "still",
-          hint:
-            "**still** = ainda (algo continua). Com negativa, vem antes de haven't / hasn't: I still haven't called her.",
+          hint: "**still** = ainda (algo continua). Com negativa, vem antes de haven't / hasn't: I still haven't called her.",
           explanation: "Mandou bem! “We still haven't received the package.”",
           correction: "Quase! Antes de haven't → **still.**",
         },
@@ -118,9 +121,9 @@ const LESSON_SLIDES = [
           before: "The plane has ",
           after: " landed. Look, the passengers are coming out!",
           answer: "just",
-          hint:
-            "**just** = acabou de: I've just eaten. Fica entre have / has e o particípio.",
-          explanation: "Isso! “The plane has just landed” = “O avião acabou de pousar.”",
+          hint: "**just** = acabou de: I've just eaten. Fica entre have / has e o particípio.",
+          explanation:
+            "Isso! “The plane has just landed” = “O avião acabou de pousar.”",
           correction: "A resposta é **just**: acabou de pousar.",
         },
       ],
@@ -134,8 +137,7 @@ const LESSON_SLIDES = [
           prompt: "Eu tomei dois cafés hoje.",
           answer: ["I've", "had", "two", "coffees", "today"],
           bank: ["I've", "had", "two", "coffees", "today", "have", "yet"],
-          hint:
-            "Período que ainda não terminou (**today, this week, this year, so far**) → **present perfect**. Período terminado (yesterday, last week) → past simple.",
+          hint: "Período que ainda não terminou (**today, this week, this year, so far**) → **present perfect**. Período terminado (yesterday, last week) → past simple.",
           explanation: "Muito bem! “I've had two coffees today.”",
           correction:
             "O certo é **I've had two coffees today.** Hoje (não terminou) → present perfect.",
@@ -174,10 +176,8 @@ const LESSON_SLIDES = [
           after: ".",
           options: ["yet", "already", "still"],
           correctAnswer: "yet",
-          hint:
-            "**yet** = ainda (na negativa) / já (na pergunta). Vai no final da frase: I haven't finished yet. · Have you finished yet?",
-          explanation:
-            "Mandou bem! “I haven't seen the new film yet.” Set 5 completo! 🎉",
+          hint: "**yet** = ainda (na negativa) / já (na pergunta). Vai no final da frase: I haven't finished yet. · Have you finished yet?",
+          explanation: "Mandou bem! “I haven't seen the new film yet.”",
           correction: "Quase lá! Negativa + no final → **yet.**",
         },
       ],
