@@ -581,6 +581,8 @@ const LESSON_SLIDES = [
 
 export default createLessonScreen(LESSON_SLIDES, {
   storageKey: TRAVEL_STORAGE_KEY,
-  nextRouteName: "Travel",
+  // Volta para as aulas do Modulo 1 de New York.
+  nextRouteName: "NewYorkClasses",
+  nextRouteParams: { topicNum: "01" },
   screenName: "TravelLessonScreen",
 });

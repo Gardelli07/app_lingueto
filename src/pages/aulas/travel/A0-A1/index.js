@@ -1,16 +1,19 @@
 import React from "react";
 import GrammarLabHome from "../../grammarlab/GrammarLabHome";
 import { TRAVEL_STORAGE_KEY } from "../storage";
+import { courseRoutes } from "../courseConfig";
 import {
   floridaLessons,
   lessonScreens as floridaLessonScreens,
 } from "../florida";
 import {
   newYorkLessons,
+  newYorkCourse,
   lessonScreens as newYorkLessonScreens,
 } from "../newyork";
 import {
   londonLessons,
+  londonCourse,
   lessonScreens as londonLessonScreens,
 } from "../london";
 
@@ -36,23 +39,25 @@ export const travelModuleDefs = [
     icon: "check",
   },
   {
-    // Sem routeName: abre a lista de aulas aqui mesmo (nao tem temas).
+    // Como o Florida: abre a pagina de modulos (travel/newyork).
     id: 1,
     name: "New York",
     subtitle: "Metrô, comida, pontos turísticos e Broadway",
     glyph: "NY",
     level: "A1",
+    routeName: "NewYorkTopics",
     locked: false,
     accent: "#6d7cff",
     icon: "check",
   },
   {
-    // Sem routeName: abre a lista de aulas aqui mesmo (nao tem temas).
+    // Como o Florida: abre a pagina de modulos (travel/london).
     id: 2,
     name: "London",
     subtitle: "Heathrow, Tube, pubs e comida britânica",
     glyph: "LDN",
     level: "A1",
+    routeName: "LondonTopics",
     locked: false,
     accent: "#6d7cff",
     icon: "check",
@@ -77,6 +82,10 @@ export const lessonScreens = {
   ...newYorkLessonScreens,
   ...londonLessonScreens,
 };
+
+// Telas de modulos e de aulas de New York e London (rotas <Lugar>Topics e
+// <Lugar>Classes), registradas em routes.js.
+export const travelCourseRoutes = [newYorkCourse, londonCourse].flatMap(courseRoutes);
 
 export default function TravelScreen(props) {
   return (
